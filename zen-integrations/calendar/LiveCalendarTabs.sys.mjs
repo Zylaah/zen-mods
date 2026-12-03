@@ -15,6 +15,14 @@ const { hasToken, isEnabled, isExpired } = ChromeUtils.importESModule(
 const { chromeAnimating, isGlanceTab, runAfterGlance } = ChromeUtils.importESModule(
   'chrome://sine/content/zen-integrations/Util.sys.mjs' + new URL(import.meta.url).search
 );
+const {
+  isOutlookCalendarUrl,
+  outlookCalendarComposeUrl,
+  outlookCalendarOrigin,
+  outlookFamily
+} = ChromeUtils.importESModule(
+  'chrome://sine/content/zen-integrations/providers/OutlookGraph.sys.mjs' + new URL(import.meta.url).search
+);
 
 export class LiveCalendarTabs {
   constructor(app) {
@@ -57,7 +65,16 @@ export class LiveCalendarTabs {
     return hints;
   }
 
+  isOutlookCalendarTab(tab) {
+    const hints = this.getUrlHints(tab);
+    if (hints.some((hint) => isOutlookCalendarUrl(hint))) return true;
+    if (hints.some((hint) => /^https?:/i.test(hint))) return false;
+    const label = (tab?.getAttribute('label') || tab?.label || '').toLowerCase();
+    return label.includes('outlook calendar');
+  }
+
   isCalendarTab(tab) {
+    if (this.isOutlookCalendarTab(tab)) return true;
     const hints = this.getUrlHints(tab);
     const blob = hints.join('\n').toLowerCase();
     if (blob.includes(CONFIG.CALENDAR_URL) || blob.includes('logo_calendar')) return true;
@@ -70,8 +87,21 @@ export class LiveCalendarTabs {
     return isEssentialOrPinnedTab(tab) && this.isCalendarTab(tab);
   }
 
+  contextKey(tab) {
+    const container = getTabUserContextId(tab) || 0;
+    return (this.isOutlookCalendarTab(tab) ? 'outlook:' : 'google:') + container;
+  }
+
   accountKey(tab) {
-    return 'gmail:' + (getTabUserContextId(tab) || 0);
+    const container = getTabUserContextId(tab) || 0;
+    if (!this.isOutlookCalendarTab(tab)) return 'gmail:' + container;
+    let family = 'office';
+    for (const hint of this.getUrlHints(tab)) {
+      if (!isOutlookCalendarUrl(hint)) continue;
+      family = outlookFamily(hint);
+      break;
+    }
+    return 'outlook:' + family + ':' + container;
   }
 
   setup() {
@@ -161,7 +191,7 @@ export class LiveCalendarTabs {
     const key = this.app.activeContextKey || this.app.getContextKey();
     for (const tab of this.gBrowser?.tabs || []) {
       if (!this.isCalendarAnchor(tab)) continue;
-      if (String(getTabUserContextId(tab) || 0) === String(key)) return tab;
+      if (this.contextKey(tab) === String(key)) return tab;
     }
     return null;
   }
@@ -184,6 +214,15 @@ export class LiveCalendarTabs {
   createEvent() {
     const tab = this.targetTab();
     if (!tab) return;
+    if (this.isOutlookCalendarTab(tab)) {
+      let origin = '';
+      for (const hint of this.getUrlHints(tab)) {
+        origin = outlookCalendarOrigin(hint);
+        if (origin) break;
+      }
+      this.loadInTab(tab, outlookCalendarComposeUrl(origin || 'https://outlook.office.com'));
+      return;
+    }
     const slot = this.calendarSlot(tab);
     this.loadInTab(tab, `https://${CONFIG.CALENDAR_URL}/calendar/u/${slot}/r/eventedit`);
   }

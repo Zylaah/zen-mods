@@ -138,7 +138,7 @@ function keyForTab(app, tab) {
   if (!app || !tab) return '';
   const provider = app.tabs.providerFor(tab);
   if (provider) return provider.contextKey(tab, app.tabs.getUrlHints(tab));
-  if (app.calendar?.tabs.isCalendarAnchor(tab)) return 'gmail:' + (getTabUserContextId(tab) || 0);
+  if (app.calendar?.tabs.isCalendarAnchor(tab)) return app.calendar.tabs.accountKey(tab);
   return '';
 }
 

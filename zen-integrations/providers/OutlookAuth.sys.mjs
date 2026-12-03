@@ -20,10 +20,13 @@ const {
   OUTLOOK_TOKEN_URL,
   authorizeUrl,
   formEncode,
+  graphCalendarRows,
+  graphCalendarViewUrl,
   graphMessageUrl,
   graphMessagesUrl,
   graphUnreadRows,
-  outlookClientState
+  outlookClientState,
+  outlookScopeAllowsCalendar
 } = ChromeUtils.importESModule(
   'chrome://sine/content/zen-integrations/providers/OutlookGraph.sys.mjs' + new URL(import.meta.url).search
 );
@@ -191,11 +194,13 @@ async function refreshToken(win, userContextId, contextKey, entry, clientId) {
   const key = found?.key || contextKey;
   const current = entry || found?.entry;
   if (!current?.refreshToken) return null;
+  // Refresh stays on the scopes already granted. Calendars.Read is added only
+  // by a new authorize redirect, so an old mail token keeps working.
   const { status, payload } = await postToken(win, userContextId, {
     client_id: clientId,
     grant_type: 'refresh_token',
     refresh_token: current.refreshToken,
-    scope: OUTLOOK_SCOPE
+    scope: current.scope || OUTLOOK_SCOPE
   });
   if (status < 200 || status >= 300 || !payload.access_token) {
     debugLog('Outlook refresh failed', status, payload.error || '');
@@ -343,6 +348,107 @@ export async function beginOutlookSignIn(app, tab, contextKey) {
       try { win.gBrowser.removeTab(authTab); } catch (e) {}
     }
   }
+}
+
+function localTimeZone() {
+  try {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (zone && !/["\r\n]/.test(zone)) return zone;
+  } catch (e) {}
+  return 'UTC';
+}
+
+function localDayBounds() {
+  const pad = (value) => String(value).padStart(2, '0');
+  const stamp = (date) => {
+    const offset = -date.getTimezoneOffset();
+    const sign = offset >= 0 ? '+' : '-';
+    const abs = Math.abs(offset);
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
+  };
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  return { start: stamp(start), end: stamp(new Date(start.getTime() + 86400000)) };
+}
+
+function calendarScopeError() {
+  const error = signInError('Reconnect Outlook to allow calendar');
+  error.reconnect = true;
+  return error;
+}
+
+function graphFailure(status, text) {
+  let detail = '';
+  try { detail = JSON.parse(text || '{}').error?.message || ''; } catch (e) {}
+  return new Error(detail ? 'Graph HTTP ' + status + ': ' + detail : 'Graph HTTP ' + status);
+}
+
+export async function fetchOutlookDay(win, tab, contextKey) {
+  const clientId = readOutlookClientId();
+  const stateName = outlookClientState(clientId);
+  if (stateName !== 'ok') throw signInError(outlookSignInMessage());
+
+  const userContextId = getTabUserContextId(tab);
+  const current = await tokenFor(contextKey);
+  if (current && !outlookScopeAllowsCalendar(current.scope)) throw calendarScopeError();
+
+  let bearer = await accessToken(win, userContextId, contextKey, clientId);
+  if (!bearer) throw isExpired(contextKey) ? reconnectError() : signInError(outlookSignInMessage());
+
+  const bounds = localDayBounds();
+  const load = (token, url) => httpRequest(win, {
+    url,
+    userContextId,
+    method: 'GET',
+    anonymous: true,
+    headers: {
+      Authorization: 'Bearer ' + token,
+      Accept: 'application/json',
+      Prefer: 'outlook.timezone="' + localTimeZone() + '"'
+    },
+    maxBytes: 2000000
+  });
+
+  const readPage = async (token, url) => {
+    let fetched = await load(token, url);
+    if (fetched.status === 401) return { unauthorized: true, payload: null };
+    if (fetched.status === 403) throw calendarScopeError();
+    if (fetched.status < 200 || fetched.status >= 300) throw graphFailure(fetched.status, fetched.text);
+    let payload = {};
+    try { payload = JSON.parse(fetched.text || '{}'); } catch (e) {
+      throw new Error('Graph response was not JSON');
+    }
+    if (payload.error) throw new Error(payload.error.message || payload.error.code || 'Graph error');
+    return { unauthorized: false, payload };
+  };
+
+  let page = await readPage(bearer, graphCalendarViewUrl(bounds.start, bounds.end));
+  if (page.unauthorized) {
+    const entry = await tokenFor(contextKey);
+    const refreshed = await refreshToken(win, userContextId, contextKey, entry, clientId);
+    bearer = refreshed?.accessToken || '';
+    if (!bearer) throw reconnectError();
+    if (!outlookScopeAllowsCalendar(refreshed.scope)) throw calendarScopeError();
+    page = await readPage(bearer, graphCalendarViewUrl(bounds.start, bounds.end));
+  }
+  if (page.unauthorized) throw reconnectError();
+
+  const value = Array.isArray(page.payload.value) ? page.payload.value.slice() : [];
+  const next = page.payload['@odata.nextLink'];
+  if (value.length < 50 && next) {
+    let nextUrl = '';
+    try {
+      const parsed = new URL(String(next));
+      if (parsed.protocol === 'https:' && parsed.hostname === 'graph.microsoft.com') nextUrl = parsed.href;
+    } catch (e) {}
+    if (nextUrl) {
+      const more = await readPage(bearer, nextUrl);
+      if (!more.unauthorized && Array.isArray(more.payload?.value)) value.push(...more.payload.value);
+    }
+  }
+  const rows = graphCalendarRows({ value }).slice(0, 50);
+  debugLog('Outlook calendar', rows.length, contextKey);
+  return rows;
 }
 
 export async function fetchOutlookGraph(app, tab, contextKey) {

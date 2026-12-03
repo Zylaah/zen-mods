@@ -1,6 +1,6 @@
 # Zen Integrations
 
-A Zen Browser mod for Sine. Hover an essential or pinned Gmail or Outlook tab to see unread mail. Hover a Google Calendar pin to see today.
+A Zen Browser mod for Sine. Hover an essential or pinned Gmail or Outlook tab to see unread mail. Hover a Google Calendar pin, or an Outlook calendar pin, to see today.
 
 ## Features
 
@@ -10,7 +10,7 @@ A Zen Browser mod for Sine. Hover an essential or pinned Gmail or Outlook tab to
 - Floating **+** button to start a new message
 - Each Firefox container keeps its own mailbox, so one container per account
 - Provider sections in settings show the connected account count and per-account actions
-- Today's Google Calendar, with a join pill when a meeting is close
+- Today's Google or Outlook calendar, with a join pill when a meeting is close
 
 Gmail reads the Atom feed with that tab's cookies. Outlook reads Microsoft Graph when `zen-integrations.outlook.clientId` is set to your own app id. Until then, Outlook reads the message list in the loaded tab, and an unloaded pin shows the last saved list.
 
@@ -24,18 +24,18 @@ Gmail reads the Atom feed with that tab's cookies. Outlook reads Microsoft Graph
 ## Usage
 
 1. Pin Gmail (`mail.google.com`) or Outlook (`outlook.office.com`, `outlook.office365.com`, `outlook.live.com`, or `outlook.cloud.microsoft`) as an essential or pinned tab.
-2. Sign in once in that tab so Gmail or Outlook has its own session. Outlook's unread list and "mark as read" need your own Microsoft app. Calendar needs your own Google app. Both are in [App setup](#app-setup). Without the Microsoft app id, Outlook has to be loaded for a new unread list.
+2. Sign in once in that tab so Gmail or Outlook has its own session. Outlook mail and the Outlook day view need your own Microsoft app. Google Calendar needs your own Google app. Both are in [App setup](#app-setup). Without the Microsoft app id, Outlook mail has to be loaded for a new unread list, and the Outlook day view stays empty.
 3. Hover the tab.
 4. Click a row to open it. **+** opens compose.
 5. Open the settings button on the Zen Integrations card in Sine, or run **Zen Integrations accounts** from the command palette. Each provider section shows how many accounts are connected, an **Add account** button, and a **…** menu for that provider's app credentials.
-6. **Add account** picks a Firefox container. **Connect** on Google starts the Calendar sign-in and enables Gmail for that same container. **Connect** on Outlook starts the mail sign-in. The **…** on an account row renames or removes that account. **Disconnect** hides that account's panels, stops fetching, and deletes its token.
+6. **Add account** picks a Firefox container. **Connect** on Google starts the Calendar sign-in and enables Gmail for that same container. **Connect** on Outlook starts mail and calendar sign-in. The **…** on an account row renames or removes that account. **Disconnect** hides that account's panels, stops fetching, and deletes its token.
 7. A pinned Gmail, Outlook, or Calendar tab that has no account yet appears as a dashed **Detected** row. Connect it to adopt that container; a pinned tab alone never enables an account.
 
 One account per provider per Firefox container. Gmail and Google Calendar share that container's Google account. Outlook's `live`, `office`, `office365`, and `cloud` hosts also share one account per container, so a host change does not create a second account or lose its token.
 
 ## App setup
 
-Gmail does not use either app. It reads the Atom feed with the pinned tab's cookies. The Google app is only for Calendar. The Microsoft app is for Outlook's unread list and for marking a message read when you open it from the panel.
+Gmail does not use either app. It reads the Atom feed with the pinned tab's cookies. The Google app is only for Calendar. The Microsoft app is for Outlook's unread list, marking a message read, and the Outlook day view.
 
 ### Microsoft Entra app
 
@@ -47,10 +47,12 @@ Gmail does not use either app. It reads the Atom feed with the pinned tab's cook
 6. Choose **Register**.
 7. On **Overview**, copy **Application (client) ID**.
 8. Open **Authentication**. Set **Allow public client flows** to **Yes** and save. Do not create a client secret. This app is a public client and signs in with PKCE.
-9. Open **API permissions**, then **Add a permission**, then **Microsoft Graph**, then **Delegated permissions**. Add **Mail.ReadWrite**. If this is a work tenant and the permission stays ungranted, choose **Grant admin consent**. Personal Microsoft accounts can consent on the sign-in page.
+9. Open **API permissions**, then **Add a permission**, then **Microsoft Graph**, then **Delegated permissions**. Add **Mail.ReadWrite** and **Calendars.Read**. If this is a work tenant and a permission stays ungranted, choose **Grant admin consent**. Personal Microsoft accounts can consent on the sign-in page.
 10. In Zen, open **Zen Integrations accounts**. On the Outlook section, open **…**, paste the application id into **App id**, and save. Then choose **Connect** on that account.
 
-Sign-in asks for `Mail.ReadWrite` and offline access. Opening a row opens the message in the Outlook tab and sets it read through Graph, because Outlook web itself only marks a message read once you move to another one. A token from before `Mail.ReadWrite` is refused; **Connect** again after adding the permission.
+Sign-in asks for `Mail.ReadWrite`, `Calendars.Read`, and offline access. Opening a row opens the message in the Outlook tab and sets it read through Graph, because Outlook web itself only marks a message read once you move to another one. A token from before `Mail.ReadWrite` is refused; **Connect** again after adding the permission. A token from before `Calendars.Read` still reads mail. Hovering the calendar pin asks you to reconnect, because a token refresh cannot add a scope.
+
+Pin the Outlook calendar page itself (`/calendar` on `outlook.office.com`, `outlook.office365.com`, `outlook.live.com`, or `outlook.cloud.microsoft`). The mail pin stays the unread list. The day view reads the default calendar only.
 
 ### Google Cloud Console app
 

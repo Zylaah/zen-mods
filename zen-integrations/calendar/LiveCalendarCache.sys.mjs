@@ -2,6 +2,17 @@ const { debugLog, localDay } = ChromeUtils.importESModule(
   'chrome://sine/content/zen-integrations/calendar/LiveCalendarUtil.sys.mjs' + new URL(import.meta.url).search
 );
 
+function migrateCalendarStore(parsed) {
+  const store = {};
+  const entries = Object.entries(parsed && typeof parsed === 'object' ? parsed : {});
+  entries.sort((left, right) => (/^\d+$/.test(left[0]) ? 1 : 0) - (/^\d+$/.test(right[0]) ? 1 : 0));
+  for (const [key, value] of entries) {
+    const next = /^\d+$/.test(key) ? 'google:' + key : key;
+    if (!store[next]) store[next] = value;
+  }
+  return store;
+}
+
 export class LiveCalendarCache {
   constructor(app) {
     this.app = app;
@@ -89,7 +100,7 @@ export class LiveCalendarCache {
       IOUtils.readUTF8(this.getFilePath())
         .then((json) => {
           const parsed = JSON.parse(json);
-          if (parsed && typeof parsed === 'object') this.app.diskStore = parsed;
+          if (parsed && typeof parsed === 'object') this.app.diskStore = migrateCalendarStore(parsed);
           for (const key of Object.keys(this.app.diskStore)) {
             const stored = this.app.diskStore[key];
             const existing = this.app.contexts.get(String(key));

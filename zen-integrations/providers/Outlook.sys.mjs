@@ -4,7 +4,7 @@ const { CONFIG, debugLog, fnv1a, getTabUserContextId } = ChromeUtils.importESMod
 const { normalizeOutlookFields } = ChromeUtils.importESModule(
   'chrome://sine/content/zen-integrations/providers/OutlookDate.sys.mjs' + new URL(import.meta.url).search
 );
-const { outlookClientState, outlookReadingPaneUrl } = ChromeUtils.importESModule(
+const { isOutlookCalendarUrl, outlookClientState, outlookReadingPaneUrl } = ChromeUtils.importESModule(
   'chrome://sine/content/zen-integrations/providers/OutlookGraph.sys.mjs' + new URL(import.meta.url).search
 );
 const { isEnabled, isExpired } = ChromeUtils.importESModule(
@@ -140,6 +140,7 @@ export const outlookProvider = {
 
   matches(hints) {
     if ((hints || []).some((hint) => String(hint).includes('mail.google.com'))) return false;
+    if ((hints || []).some((hint) => isOutlookCalendarUrl(hint))) return false;
     if ((hints || []).some((hint) => HOSTS.includes(hostOf(hint)))) return true;
     return (hints || []).some((hint) => {
       const text = String(hint).trim().toLowerCase();

@@ -121,7 +121,7 @@ export class ConnectCallout {
       accountProvider = provider.id === 'gmail' ? 'google' : provider.id;
     } else if (this.app.calendar?.tabs.isCalendarAnchor(tab)) {
       key = this.app.calendar.tabs.accountKey(tab);
-      accountProvider = 'google';
+      accountProvider = this.app.calendar.tabs.isOutlookCalendarTab(tab) ? 'outlook' : 'google';
     }
     if (!key) return null;
     const container = getContextContainerId(key);

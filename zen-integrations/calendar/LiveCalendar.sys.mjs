@@ -1,4 +1,4 @@
-const { CONFIG, debugLog, getTabUserContextId, localDay } = ChromeUtils.importESModule(
+const { CONFIG, debugLog, localDay } = ChromeUtils.importESModule(
   'chrome://sine/content/zen-integrations/calendar/LiveCalendarUtil.sys.mjs' + new URL(import.meta.url).search
 );
 const { hasToken, isEnabled, isExpired } = ChromeUtils.importESModule(
@@ -6,6 +6,9 @@ const { hasToken, isEnabled, isExpired } = ChromeUtils.importESModule(
 );
 const { beginGoogleSignIn, fetchGoogleDay } = ChromeUtils.importESModule(
   'chrome://sine/content/zen-integrations/calendar/CalendarAuth.sys.mjs' + new URL(import.meta.url).search
+);
+const { beginOutlookSignIn, fetchOutlookDay } = ChromeUtils.importESModule(
+  'chrome://sine/content/zen-integrations/providers/OutlookAuth.sys.mjs' + new URL(import.meta.url).search
 );
 const { LiveCalendarCache } = ChromeUtils.importESModule(
   'chrome://sine/content/zen-integrations/calendar/LiveCalendarCache.sys.mjs' + new URL(import.meta.url).search
@@ -41,15 +44,16 @@ export class LiveCalendar {
     this.tabs = new LiveCalendarTabs(this);
   }
 
+  anchorTab(tab = this.hoveredTab) {
+    return tab || this.window.gBrowser?.selectedTab || null;
+  }
+
   getContextKey(tab = this.hoveredTab) {
-    if (tab) return String(getTabUserContextId(tab) || 0);
-    const selected = this.window.gBrowser?.selectedTab;
-    if (selected) return String(getTabUserContextId(selected) || 0);
-    return '0';
+    return this.tabs.contextKey(this.anchorTab(tab));
   }
 
   getAccountKey(tab = this.hoveredTab) {
-    return 'gmail:' + this.getContextKey(tab);
+    return this.tabs.accountKey(this.anchorTab(tab));
   }
 
   init() {
@@ -77,6 +81,15 @@ export class LiveCalendar {
   beginSignIn(tab) {
     const anchor = tab || this.hoveredTab || this.tabs.targetTab();
     if (!anchor) return;
+    if (this.tabs.isOutlookCalendarTab(anchor)) {
+      const mail = this.window.zenIntegrations;
+      if (!mail) return;
+      this.panel.hide();
+      beginOutlookSignIn(mail, anchor, this.getAccountKey(anchor)).then(() => {
+        this.refreshDay(anchor, { force: true });
+      });
+      return;
+    }
     beginGoogleSignIn(this, anchor, this.getAccountKey(anchor));
   }
 
@@ -92,10 +105,12 @@ export class LiveCalendar {
     if (!tab || !this.tabs.isCalendarAnchor(tab)) return;
     const key = this.getContextKey(tab);
     const accountKey = this.getAccountKey(tab);
+    const outlook = this.tabs.isOutlookCalendarTab(tab);
+    const reconnectText = outlook ? 'Reconnect Outlook' : 'Reconnect Google Calendar';
     if (!isEnabled(accountKey)) return;
     if (isExpired(accountKey) || !hasToken(accountKey)) {
       if (isExpired(accountKey)) {
-        this.setNotice(key, { text: 'Reconnect Google Calendar', reconnect: true });
+        this.setNotice(key, { text: reconnectText, reconnect: true });
       }
       this.tabs.updatePills();
       return;
@@ -108,10 +123,13 @@ export class LiveCalendar {
       return;
     }
     this.dayInFlight.add(key);
-    fetchGoogleDay(this.window, tab, accountKey).then((events) => {
-      this.cache.applyDay(key, localDay(), events, 'google', 'complete');
+    const fetchDay = outlook
+      ? fetchOutlookDay(this.window, tab, accountKey)
+      : fetchGoogleDay(this.window, tab, accountKey);
+    fetchDay.then((events) => {
+      this.cache.applyDay(key, localDay(), events, outlook ? 'outlook' : 'google', 'complete');
       debugLog(
-        'google',
+        outlook ? 'outlook' : 'google',
         localDay(),
         events.map((event) => `${event.title || '?'} ${event.allDay ? 'all-day' : event.start || ''}`)
       );
@@ -120,8 +138,8 @@ export class LiveCalendar {
     }).catch((error) => {
       const text = error?.message || 'Calendar request failed';
       this.setNotice(key, {
-        text: error?.expired ? 'Reconnect Google Calendar' : text,
-        reconnect: !!error?.expired
+        text: error?.reconnect ? text : error?.expired ? reconnectText : text,
+        reconnect: !!(error?.expired || error?.reconnect)
       });
       if (!error?.signin) console.warn('[Live Calendar]', text);
     }).finally(() => {
