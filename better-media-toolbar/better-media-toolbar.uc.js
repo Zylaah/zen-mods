@@ -2,7 +2,7 @@
 // @name           Better Media Toolbar
 // @description    Artwork, progress ring, and hover controls on Zen's media cards
 // @author         Zylaah
-// @version        2.1.1
+// @version        2.2.0
 // @namespace      https://github.com/Zylaah/zen-mods
 // ==/UserScript==
 
@@ -929,6 +929,58 @@
     sync();
   }
 
+  // Zen drops a card when asking its media's position throws. Kick's live
+  // player never answers, so the card never appears. An active controller
+  // with no position now answers an endless one, and tabs already playing
+  // are offered to Zen again.
+  function cardForPositionlessMedia() {
+    const answerPosition = (controller) => {
+      const proto = controller && Object.getPrototypeOf(controller);
+      const own = proto?.getPositionState;
+      if (typeof own !== "function" || own.__bmt) return;
+      const patched = function () {
+        try {
+          return own.call(this);
+        } catch (err) {
+          if (!this.isActive) throw err;
+          return { duration: Infinity, playbackRate: 1, position: 0 };
+        }
+      };
+      patched.__bmt = true;
+      Object.defineProperty(proto, "getPositionState", {
+        value: patched,
+        writable: true,
+        configurable: true,
+        enumerable: true,
+      });
+    };
+
+    const manager = window.gZenMediaController;
+    if (!manager || typeof manager.activateMediaControls !== "function" || manager.activateMediaControls.__bmt) {
+      return;
+    }
+    const original = manager.activateMediaControls;
+    const activate = function (controller, browser) {
+      try {
+        answerPosition(controller);
+      } catch (err) {
+        noteError("position", err);
+      }
+      return original.call(this, controller, browser);
+    };
+    activate.__bmt = true;
+    manager.activateMediaControls = activate;
+
+    for (const tab of gBrowser.tabs) {
+      if (!tab.hasAttribute("soundplaying")) continue;
+      try {
+        manager.activateMediaControls(tab.linkedBrowser.browsingContext?.mediaController, tab.linkedBrowser);
+      } catch (err) {
+        noteError("position", err);
+      }
+    }
+  }
+
   // A card can be dragged out of the sidebar like a toolbar button, which
   // takes it away from Zen's player until restart. Nothing on the card is a drag.
   function keepMediaCardsInPlace() {
@@ -949,6 +1001,7 @@
     started = true;
     installSoundDefaults();
     watchSidebarPaint();
+    cardForPositionlessMedia();
     watchMedia(bar);
     watchUltraGlow(bar);
     watchFaviconUpdates();

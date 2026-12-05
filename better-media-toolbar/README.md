@@ -7,7 +7,7 @@ Rebuilds Zen’s sidebar media cards in the style of [Zia](https://github.com/z1
 - **Artwork tile** — album art sits in the card, with the site icon or a letter when a track has none. A new picture flips into place.
 - **Progress ring** — a thin ring around the art follows playback, tinted from the artwork. It starts at the top and runs clockwise.
 - **Sound bars** — the mute button is a set of bars. They move while audio is playing and collapse to dots when muted.
-- **Collapsed card** — title, artist, artwork, and mute at the end of the title. Hover (or keyboard focus) opens the scrubber, elapsed time, time remaining, and previous, play, next, picture-in-picture, and close. Play sits between previous and next.
+- **Collapsed card** — title, artist, artwork, and mute at the end of the title. Hover (or keyboard focus) opens the scrubber, elapsed time, and time remaining. Previous, play, and next sit in the middle of the card. Picture-in-picture sits at the start, in line with the artwork, and close sits at the end. On a narrow sidebar the five buttons share the row evenly.
 - **Glow** — while the card is hovered and playing, a coloured beam runs along its bottom edge, in colours taken from the artwork. The beam follows the card's own corner radius. Turn it off under the mod's Sine settings.
 - **Live** — streams without a duration, and a Kick channel page, show a LIVE mark instead of the scrubber. The ring stays whole, in the artwork's colours.
 - **Stack** — several sessions still peek behind the front card. The peek is a sliver until the toolbar is open. The peek stays filled while the front card is leaving.
