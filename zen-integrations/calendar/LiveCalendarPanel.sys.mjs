@@ -1,4 +1,4 @@
-const { CONFIG: MAIL_CONFIG, hoverPanelsEnabled } = ChromeUtils.importESModule(
+const { CONFIG: MAIL_CONFIG, disablePreview, hoverPanelsEnabled } = ChromeUtils.importESModule(
   'chrome://sine/content/zen-integrations/Util.sys.mjs' + new URL(import.meta.url).search
 );
 const {
@@ -15,6 +15,12 @@ const {
   'chrome://sine/content/zen-integrations/calendar/LiveCalendarUtil.sys.mjs' + new URL(import.meta.url).search
 );
 
+const { outlookCalendarOrigin, outlookFamily } = ChromeUtils.importESModule(
+  'chrome://sine/content/zen-integrations/providers/OutlookGraph.sys.mjs' + new URL(import.meta.url).search
+);
+
+const OPTIONS_ICON = `<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37c1 .608 2.296.07 2.572-1.065z"/><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0-6 0"/></svg>`;
+
 const HTML_NS = 'http://www.w3.org/1999/xhtml';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const HOUR_PX = 50;
@@ -25,9 +31,11 @@ export class LiveCalendarPanel {
   constructor(app) {
     this.app = app;
     try {
-      Services.prefs.addObserver(MAIL_CONFIG.HOVER_PANELS_PREF, () => {
-        if (!hoverPanelsEnabled()) this.hide();
-      });
+      const hideIfOff = () => {
+        if (!hoverPanelsEnabled('calendar')) this.hide();
+      };
+      Services.prefs.addObserver(MAIL_CONFIG.HOVER_PANELS_PREF, hideIfOff);
+      Services.prefs.addObserver(MAIL_CONFIG.CALENDAR_PANELS_PREF, hideIfOff);
     } catch (e) {}
   }
 
@@ -93,8 +101,43 @@ export class LiveCalendarPanel {
 
     const wrapper = this.html('div', 'live-calendar-wrapper');
     const scroll = this.html('div', 'live-calendar-scroll');
-    wrapper.append(
-      scroll,
+    const actions = this.html('div', 'live-calendar-actions');
+    const optionsButton = this.html('button', 'live-calendar-options');
+    optionsButton.type = 'button';
+    optionsButton.title = 'Options';
+    optionsButton.setAttribute('aria-label', 'Options');
+    optionsButton.setAttribute('aria-haspopup', 'menu');
+    optionsButton.innerHTML = OPTIONS_ICON;
+    optionsButton.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      this.openOptions(optionsButton);
+    });
+    const popup = this.document.createElementNS(XUL_NS, 'menupopup');
+    popup.className = 'zi-options-menu';
+    for (const [action, label] of [
+      ['refresh', 'Refresh'],
+      ['home', 'Open'],
+      ['disable', 'Turn Off Calendar Previews']
+    ]) {
+      const item = this.document.createElementNS(XUL_NS, 'menuitem');
+      item.setAttribute('data-action', action);
+      item.setAttribute('label', label);
+      popup.appendChild(item);
+    }
+    this.optionsPopup = popup;
+    popup.addEventListener('command', (event) => {
+      const action = event.target?.getAttribute?.('data-action');
+      if (action === 'refresh') this.refreshOpen();
+      else if (action === 'home') this.openHome();
+      else if (action === 'disable') this.turnOff();
+    });
+    popup.addEventListener('popuphidden', () => {
+      if (this.closing || !this.isOpen()) return;
+      this.scheduleHide();
+    });
+    actions.append(
+      optionsButton,
       this.iconButton(
         'live-calendar-add',
         'New event',
@@ -102,6 +145,7 @@ export class LiveCalendarPanel {
         () => this.app.tabs.createEvent()
       )
     );
+    wrapper.append(scroll, actions);
     panel.appendChild(wrapper);
 
     panel.addEventListener('mouseenter', () => {
@@ -113,6 +157,7 @@ export class LiveCalendarPanel {
     panel.addEventListener('mouseleave', () => this.scheduleHide());
     panel.addEventListener('popuphidden', () => this.unpinCompactChrome());
     document.documentElement.appendChild(panel);
+    document.documentElement.appendChild(popup);
     this.app.panelElement = panel;
   }
 
@@ -136,8 +181,59 @@ export class LiveCalendarPanel {
     this.app.compactPinTarget = null;
   }
 
+  optionsOpen() {
+    const state = this.optionsPopup?.state;
+    return state === 'open' || state === 'showing';
+  }
+
+  providerName() {
+    const tab = this.app.hoveredTab || this.app.tabs.targetTab();
+    return this.app.tabs.isOutlookCalendarTab(tab) ? 'Outlook Calendar' : 'Google Calendar';
+  }
+
+  openOptions(anchor) {
+    const popup = this.optionsPopup;
+    if (!popup) return;
+    if (this.app.hideTimer) {
+      this.app.window.clearTimeout(this.app.hideTimer);
+      this.app.hideTimer = null;
+    }
+    popup.querySelector('[data-action="home"]')?.setAttribute('label', `Open ${this.providerName()}`);
+    popup.openPopup(anchor, 'before_end', 0, -4);
+  }
+
+  refreshOpen() {
+    const tab = this.app.hoveredTab || this.app.tabs.targetTab();
+    if (tab) this.app.refreshDay(tab, { force: true });
+  }
+
+  openHome() {
+    const tab = this.app.hoveredTab || this.app.tabs.targetTab();
+    if (!tab) return;
+    if (this.app.tabs.isOutlookCalendarTab(tab)) {
+      let origin = 'https://outlook.office.com';
+      for (const hint of this.app.tabs.getUrlHints(tab)) {
+        const found = outlookCalendarOrigin(hint);
+        if (found) {
+          origin = found;
+          break;
+        }
+      }
+      const path = outlookFamily(origin) === 'live' ? '/calendar/0/view/day' : '/calendar/view/day';
+      this.app.tabs.loadInTab(tab, origin + path);
+      return;
+    }
+    const slot = this.app.tabs.calendarSlot(tab);
+    this.app.tabs.loadInTab(tab, `https://${CONFIG.CALENDAR_URL}/calendar/u/${slot}/r/day`);
+  }
+
+  turnOff() {
+    disablePreview('calendar');
+    this.hide();
+  }
+
   scheduleShow(tab) {
-    if (!hoverPanelsEnabled()) {
+    if (!hoverPanelsEnabled('calendar')) {
       this.cancelShowTimer();
       if (this.isOpen()) this.hide();
       return;
@@ -180,9 +276,11 @@ export class LiveCalendarPanel {
   }
 
   scheduleHide() {
+    if (this.optionsOpen()) return;
     if (this.app.hideTimer) this.app.window.clearTimeout(this.app.hideTimer);
     this.app.hideTimer = this.app.window.setTimeout(() => {
       this.app.hideTimer = null;
+      if (this.optionsOpen()) return;
       if (this.app.hoveredTab?.matches(':hover')) return;
       if (this.app.pendingShowTab?.matches(':hover')) return;
       if (this.app.panelElement?.matches(':hover')) return;
@@ -191,15 +289,19 @@ export class LiveCalendarPanel {
   }
 
   hide() {
+    if (this.closing) return;
+    this.closing = true;
     if (this.app.hideTimer) {
       this.app.window.clearTimeout(this.app.hideTimer);
       this.app.hideTimer = null;
     }
     this.cancelShowTimer();
+    try { this.optionsPopup?.hidePopup(); } catch (e) {}
     this.app.cache.persistActive(this.app.activeContextKey);
     this.unpinCompactChrome();
     if (this.app.panelElement) this.app.panelElement.hidePopup();
     this.app.hoveredTab = null;
+    this.closing = false;
   }
 
   cancelShowTimer() {

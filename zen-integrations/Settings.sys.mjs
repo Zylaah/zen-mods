@@ -37,7 +37,8 @@ const {
   getContextContainerId,
   getTabUserContextId,
   hoverPanelsEnabled,
-  isEssentialOrPinnedTab
+  isEssentialOrPinnedTab,
+  setHoverPanels
 } = ChromeUtils.importESModule(
   'chrome://sine/content/zen-integrations/Util.sys.mjs' + new URL(import.meta.url).search
 );
@@ -428,7 +429,7 @@ export async function showAccountSettings(win, notice = '') {
   }
   hoverInput.checked = hoverPanelsEnabled();
   hoverInput.addEventListener('change', () => {
-    Services.prefs.setBoolPref(CONFIG.HOVER_PANELS_PREF, hoverInput.checked);
+    setHoverPanels(hoverInput.checked);
   });
   const accounts = make('div', 'zi-accounts-list', body);
   const status = make('p', 'zi-accounts-status', body, '');

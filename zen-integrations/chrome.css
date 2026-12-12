@@ -41,13 +41,19 @@
     }
   }
 
-  .zi-compose {
-    appearance: none;
-    -moz-appearance: none;
+  .zi-actions {
     position: absolute;
     right: 12px;
     bottom: 12px;
     z-index: 1;
+    display: flex;
+    gap: 6px;
+  }
+
+  .zi-compose,
+  .zi-options {
+    appearance: none;
+    -moz-appearance: none;
     width: 32px;
     height: 32px;
     min-width: 32px;
@@ -559,13 +565,19 @@
     background: light-dark(#0c0c0d, #ffffff);
   }
 
-  .live-calendar-add {
-    appearance: none;
-    -moz-appearance: none;
+  .live-calendar-actions {
     position: absolute;
     right: 12px;
     bottom: 12px;
     z-index: 1;
+    display: flex;
+    gap: 6px;
+  }
+
+  .live-calendar-add,
+  .live-calendar-options {
+    appearance: none;
+    -moz-appearance: none;
     width: 32px;
     height: 32px;
     min-width: 32px;

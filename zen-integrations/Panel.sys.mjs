@@ -1,6 +1,7 @@
 const {
   CONFIG,
   XUL_NS,
+  disablePreview,
   hoverPanelsEnabled,
   isPinnedStripTab
 } = ChromeUtils.importESModule(
@@ -31,6 +32,8 @@ function formatDate(dateString) {
   }
 }
 
+const OPTIONS_ICON = `<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 0 0-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 0 0-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 0 0-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 0 0-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 0 0 1.066-2.573c-.94-1.543.826-3.31 2.37-2.37c1 .608 2.296.07 2.572-1.065z"/><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0-6 0"/></svg>`;
+
 function mailItem(document, { from, date, subject, snippet, unread }) {
   const el = document.createElement('div');
   el.className = unread ? 'zi-item zi-unread' : 'zi-item';
@@ -60,9 +63,11 @@ export class ZenPanel {
   constructor(app) {
     this.app = app;
     try {
-      Services.prefs.addObserver(CONFIG.HOVER_PANELS_PREF, () => {
-        if (!hoverPanelsEnabled()) this.hide();
-      });
+      const hideIfOff = () => {
+        if (!hoverPanelsEnabled('mail')) this.hide();
+      };
+      Services.prefs.addObserver(CONFIG.HOVER_PANELS_PREF, hideIfOff);
+      Services.prefs.addObserver(CONFIG.MAIL_PANELS_PREF, hideIfOff);
     } catch (e) {}
   }
 
@@ -119,6 +124,15 @@ export class ZenPanel {
 
     const wrapper = document.createElement('div');
     wrapper.className = 'zi-wrapper';
+    const actions = document.createElement('div');
+    actions.className = 'zi-actions';
+    const optionsButton = document.createElement('button');
+    optionsButton.type = 'button';
+    optionsButton.className = 'zi-options';
+    optionsButton.title = 'Options';
+    optionsButton.setAttribute('aria-label', 'Options');
+    optionsButton.setAttribute('aria-haspopup', 'menu');
+    optionsButton.innerHTML = OPTIONS_ICON;
     const composeButton = document.createElement('button');
     composeButton.type = 'button';
     composeButton.className = 'zi-compose';
@@ -130,12 +144,42 @@ export class ZenPanel {
       event.stopPropagation();
       app.tabs.openCompose();
     });
+    const popup = document.createElementNS(XUL_NS, 'menupopup');
+    popup.className = 'zi-options-menu';
+    for (const [action, label] of [
+      ['refresh', 'Refresh'],
+      ['home', 'Open'],
+      ['disable', 'Turn Off Inbox Previews']
+    ]) {
+      const item = document.createElementNS(XUL_NS, 'menuitem');
+      item.setAttribute('data-action', action);
+      item.setAttribute('label', label);
+      popup.appendChild(item);
+    }
+    this.optionsPopup = popup;
+    optionsButton.addEventListener('click', (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      this.openOptions(optionsButton);
+    });
+    popup.addEventListener('command', (event) => {
+      const action = event.target?.getAttribute?.('data-action');
+      if (action === 'refresh') this.refreshOpen();
+      else if (action === 'home') this.openHome();
+      else if (action === 'disable') this.turnOff();
+    });
+    popup.addEventListener('popuphidden', () => {
+      if (this.closing || !this.isOpen()) return;
+      this.scheduleHide();
+    });
+    actions.append(optionsButton, composeButton);
 
     wrapper.appendChild(error);
     wrapper.appendChild(content);
-    wrapper.appendChild(composeButton);
+    wrapper.appendChild(actions);
     panel.appendChild(wrapper);
     document.documentElement.appendChild(panel);
+    document.documentElement.appendChild(popup);
 
     panel.addEventListener('mouseenter', () => {
       if (app.hideTimer) {
@@ -262,8 +306,51 @@ export class ZenPanel {
     this.app.pendingShowTab = null;
   }
 
+  optionsOpen() {
+    const state = this.optionsPopup?.state;
+    return state === 'open' || state === 'showing';
+  }
+
+  providerName() {
+    const id = this.app.tabs.providerFor(this.app.hoveredTab)?.id
+      || this.app.providerForKey(this.app.activePanelContextKey)?.id;
+    return id === 'outlook' ? 'Outlook' : 'Gmail';
+  }
+
+  openOptions(anchor) {
+    const popup = this.optionsPopup;
+    if (!popup) return;
+    if (this.app.hideTimer) {
+      this.app.window.clearTimeout(this.app.hideTimer);
+      this.app.hideTimer = null;
+    }
+    popup.querySelector('[data-action="home"]')?.setAttribute('label', `Open ${this.providerName()}`);
+    popup.openPopup(anchor, 'before_end', 0, -4);
+  }
+
+  refreshOpen() {
+    const tab = this.app.hoveredTab;
+    if (tab) this.app.scan.requestScan(tab, { force: true });
+  }
+
+  openHome() {
+    const app = this.app;
+    const tab = app.hoveredTab;
+    const provider = app.tabs.providerFor(tab) || app.providerForKey(app.activePanelContextKey);
+    const url = provider?.homeUrl?.(app.tabs.getUrlHints(tab)) || '';
+    if (!tab || !url) return;
+    if (app.tabs.gBrowser && app.tabs.gBrowser.selectedTab !== tab) app.tabs.gBrowser.selectedTab = tab;
+    app.tabs.loadMailUrl(tab.linkedBrowser, url);
+    this.hide();
+  }
+
+  turnOff() {
+    disablePreview('mail');
+    this.hide();
+  }
+
   scheduleShow(tab) {
-    if (!hoverPanelsEnabled()) {
+    if (!hoverPanelsEnabled('mail')) {
       this.cancelShowTimer();
       if (this.isOpen()) this.hide();
       return;
@@ -309,10 +396,12 @@ export class ZenPanel {
   }
 
   scheduleHide() {
+    if (this.optionsOpen()) return;
     if (this.app.hideTimer) this.app.window.clearTimeout(this.app.hideTimer);
     const delayMs = this.app.scanInProgress ? 350 : 200;
     this.app.hideTimer = this.app.window.setTimeout(() => {
       this.app.hideTimer = null;
+      if (this.optionsOpen()) return;
       if (this.app.hoveredTab?.matches(':hover')) return;
       if (this.app.pendingShowTab?.matches(':hover')) return;
       if (this.app.panelElement?.matches(':hover')) return;
@@ -321,15 +410,19 @@ export class ZenPanel {
   }
 
   hide() {
+    if (this.closing) return;
+    this.closing = true;
     if (this.app.hideTimer) {
       this.app.window.clearTimeout(this.app.hideTimer);
       this.app.hideTimer = null;
     }
     this.cancelShowTimer();
+    try { this.optionsPopup?.hidePopup(); } catch (e) {}
     this.app.cache.persistActive(this.app.activePanelContextKey);
     this.unpinCompactChrome();
     if (this.app.panelElement) this.app.panelElement.hidePopup();
     this.app.hoveredTab = null;
+    this.closing = false;
   }
 
   startSignIn() {

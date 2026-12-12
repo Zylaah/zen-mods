@@ -2,7 +2,7 @@
 // @name           Zen Integrations
 // @description    Unread Gmail, Outlook, and today's Google or Outlook calendar on essential or pinned tabs
 // @author         Bxth
-// @version        1.4.2
+// @version        1.4.3
 // @namespace      https://github.com/zen-browser/desktop
 // ==/UserScript==
 
