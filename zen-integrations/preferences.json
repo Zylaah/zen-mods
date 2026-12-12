@@ -1,5 +1,12 @@
 [
   {
+    "type": "checkbox",
+    "property": "zen-integrations.hover-panels",
+    "label": "Show hover panels",
+    "defaultValue": true,
+    "description": "Unread mail and the calendar day view. Off leaves fetching and the join pill alone."
+  },
+  {
     "property": "live-calendar.google.clientId",
     "label": "Google client id",
     "type": "string",

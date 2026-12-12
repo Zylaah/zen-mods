@@ -4,6 +4,7 @@ export const CONFIG = {
   GMAIL_URL_PREF: 'zen-integrations.gmail.url',
   LEGACY_GMAIL_URL_PREF: 'live-gmail.url',
   DEBUG_PREF: 'zen-integrations.debug',
+  HOVER_PANELS_PREF: 'zen-integrations.hover-panels',
   LEGACY_DEBUG_PREF: 'live-gmail.debug',
   OUTLOOK_CLIENT_PREF: 'zen-integrations.outlook.clientId',
   OUTLOOK_TOKEN_FILE: 'zen-integrations-outlook-tokens.json',
@@ -31,6 +32,14 @@ function prefHas(name) {
     return Services.prefs.prefHasUserValue(name);
   } catch (e) {
     return false;
+  }
+}
+
+export function hoverPanelsEnabled() {
+  try {
+    return Services.prefs.getBoolPref(CONFIG.HOVER_PANELS_PREF, true);
+  } catch (e) {
+    return true;
   }
 }
 

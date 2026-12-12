@@ -1,6 +1,6 @@
 # Zen Integrations — LLM Context
 
-> Version `1.4.0` (`theme.json` and `@version` in `zen-integrations.uc.js`).
+> Version `1.4.1` (`theme.json` and `@version` in `zen-integrations.uc.js`).
 > One Sine mod. Gmail and Outlook unread panels, plus a Google or Outlook calendar day view. Multiple accounts are supported through Firefox containers, one account per provider per container. Gmail has no OAuth. Outlook Graph uses this mod's own Microsoft app id for mail and calendar. Google Calendar uses this install's own Google desktop client.
 
 ## What it does
@@ -56,6 +56,7 @@ Clicking Gmail does not only load the permalink. `Tabs.sys.mjs` waits for the in
 
 ## Prefs
 
+- `zen-integrations.hover-panels` (default on; off hides the mail and calendar hover panels, fetching and the join pill stay)
 - `zen-integrations.debug`
 - `zen-integrations.gmail.url` (falls back to `live-gmail.url`)
 - `zen-integrations.outlook.clientId` (empty keeps the tab scrape)

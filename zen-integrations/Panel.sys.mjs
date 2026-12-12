@@ -1,6 +1,7 @@
 const {
   CONFIG,
   XUL_NS,
+  hoverPanelsEnabled,
   isPinnedStripTab
 } = ChromeUtils.importESModule(
   'chrome://sine/content/zen-integrations/Util.sys.mjs' + new URL(import.meta.url).search
@@ -58,6 +59,11 @@ function mailItem(document, { from, date, subject, snippet, unread }) {
 export class ZenPanel {
   constructor(app) {
     this.app = app;
+    try {
+      Services.prefs.addObserver(CONFIG.HOVER_PANELS_PREF, () => {
+        if (!hoverPanelsEnabled()) this.hide();
+      });
+    } catch (e) {}
   }
 
   get document() {
@@ -257,6 +263,11 @@ export class ZenPanel {
   }
 
   scheduleShow(tab) {
+    if (!hoverPanelsEnabled()) {
+      this.cancelShowTimer();
+      if (this.isOpen()) this.hide();
+      return;
+    }
     if (!tab || !this.app.tabs.isAnchor(tab)) return;
     if (this.app.hideTimer) {
       this.app.window.clearTimeout(this.app.hideTimer);

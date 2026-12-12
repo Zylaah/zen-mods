@@ -72,6 +72,7 @@ While the consent screen stays in **Testing**, Google expires the refresh token 
 
 | Preference | Default | Description |
 | ---------- | ------- | ----------- |
+| `zen-integrations.hover-panels` | `true` | Hover panels for unread mail and the calendar day view. Off leaves fetching and the join pill alone. |
 | `zen-integrations.gmail.url` | `mail.google.com` | Gmail domain to detect. `live-gmail.url` is still read if the new pref is unset. |
 | `zen-integrations.debug` | `false` | Log to the Browser Console. `live-gmail.debug` is still read if the new pref is unset. |
 | `zen-integrations.outlook.clientId` | empty | Your Microsoft app id. Empty keeps the Outlook tab scrape. |

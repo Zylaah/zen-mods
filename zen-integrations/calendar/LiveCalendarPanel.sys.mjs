@@ -1,3 +1,6 @@
+const { CONFIG: MAIL_CONFIG, hoverPanelsEnabled } = ChromeUtils.importESModule(
+  'chrome://sine/content/zen-integrations/Util.sys.mjs' + new URL(import.meta.url).search
+);
 const {
   CONFIG,
   XUL_NS,
@@ -21,6 +24,11 @@ const VIEW_PX = 300;
 export class LiveCalendarPanel {
   constructor(app) {
     this.app = app;
+    try {
+      Services.prefs.addObserver(MAIL_CONFIG.HOVER_PANELS_PREF, () => {
+        if (!hoverPanelsEnabled()) this.hide();
+      });
+    } catch (e) {}
   }
 
   get document() {
@@ -129,6 +137,11 @@ export class LiveCalendarPanel {
   }
 
   scheduleShow(tab) {
+    if (!hoverPanelsEnabled()) {
+      this.cancelShowTimer();
+      if (this.isOpen()) this.hide();
+      return;
+    }
     if (!tab || !this.app.tabs.isCalendarAnchor(tab)) return;
     if (this.app.hideTimer) {
       this.app.window.clearTimeout(this.app.hideTimer);
