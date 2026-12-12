@@ -32,9 +32,11 @@ const { outlookClientState } = ChromeUtils.importESModule(
   'chrome://sine/content/zen-integrations/providers/OutlookGraph.sys.mjs' + new URL(import.meta.url).search
 );
 const {
+  CONFIG,
   debugLog,
   getContextContainerId,
   getTabUserContextId,
+  hoverPanelsEnabled,
   isEssentialOrPinnedTab
 } = ChromeUtils.importESModule(
   'chrome://sine/content/zen-integrations/Util.sys.mjs' + new URL(import.meta.url).search
@@ -412,6 +414,22 @@ export async function showAccountSettings(win, notice = '') {
   close.type = 'button';
   close.setAttribute('aria-label', 'Close');
   const body = make('div', 'zi-accounts-body', card);
+  const hoverRow = make('label', 'zi-accounts-row zi-accounts-hover', body);
+  const hoverCopy = make('div', 'zi-accounts-copy', hoverRow);
+  make('div', 'zi-accounts-name', hoverCopy, 'Show hover panels');
+  make('div', 'zi-accounts-detail', hoverCopy, 'Unread mail and the calendar day view');
+  const hoverInput = make('input', 'zi-accounts-switch', hoverRow);
+  hoverInput.type = 'checkbox';
+  hoverInput.id = 'zi-hover-panels';
+  hoverInput.setAttribute('switch', '');
+  const switchInput = win.HTMLInputElement;
+  if (!switchInput || !('switch' in switchInput.prototype)) {
+    hoverInput.setAttribute('role', 'switch');
+  }
+  hoverInput.checked = hoverPanelsEnabled();
+  hoverInput.addEventListener('change', () => {
+    Services.prefs.setBoolPref(CONFIG.HOVER_PANELS_PREF, hoverInput.checked);
+  });
   const accounts = make('div', 'zi-accounts-list', body);
   const status = make('p', 'zi-accounts-status', body, '');
   const sheet = make('div', 'zi-accounts-sheet', overlay);

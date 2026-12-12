@@ -27,7 +27,7 @@ Gmail reads the Atom feed with that tab's cookies. Outlook reads Microsoft Graph
 2. Sign in once in that tab so Gmail or Outlook has its own session. Outlook mail and the Outlook day view need your own Microsoft app. Google Calendar needs your own Google app. Both are in [App setup](#app-setup). Without the Microsoft app id, Outlook mail has to be loaded for a new unread list, and the Outlook day view stays empty.
 3. Hover the tab.
 4. Click a row to open it. **+** opens compose.
-5. Open the settings button on the Zen Integrations card in Sine, or run **Zen Integrations accounts** from the command palette. Each provider section shows how many accounts are connected, an **Add account** button, and a **…** menu for that provider's app credentials.
+5. Open the settings button on the Zen Integrations card in Sine, or run **Zen Integrations accounts** from the command palette. **Show hover panels** sits at the top of that dialog. Each provider section shows how many accounts are connected, an **Add account** button, and a **…** menu for that provider's app credentials.
 6. **Add account** picks a Firefox container. **Connect** on Google starts the Calendar sign-in and enables Gmail for that same container. **Connect** on Outlook starts mail and calendar sign-in. The **…** on an account row renames or removes that account. **Disconnect** hides that account's panels, stops fetching, and deletes its token.
 7. A pinned Gmail, Outlook, or Calendar tab that has no account yet appears as a dashed **Detected** row. Connect it to adopt that container; a pinned tab alone never enables an account.
 
