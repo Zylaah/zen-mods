@@ -830,6 +830,9 @@
     padding: 0;
     border: 1px solid var(--zi-line);
     border-radius: 999px;
+    /* Beat Zen's *:not(.no-squircles) superellipse so the track stays a pill. */
+    --zen-squircle-value: 1;
+    corner-shape: round !important;
     background: var(--zi-fill);
     cursor: pointer;
     position: relative;
@@ -842,6 +845,8 @@
       width: 16px;
       height: 16px;
       border-radius: 999px;
+      --zen-squircle-value: 1;
+      corner-shape: round !important;
       background: var(--zi-fg);
       transition: translate 0.15s ease;
     }
