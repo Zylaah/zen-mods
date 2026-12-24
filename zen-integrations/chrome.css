@@ -713,10 +713,12 @@
     align-self: end;
   }
 
-  .zi-media-progress {
+  .zi-media-progress,
+  .zi-media-live {
     grid-column: 1 / -1;
     grid-row: 3;
     align-self: end;
+    padding-inline-end: 4px;
   }
 
   .zi-media-artist {
@@ -811,8 +813,35 @@
     gap: 6px;
   }
 
-  .zi-media-progress[hidden] {
+  .zi-media-progress[hidden],
+  .zi-media-live[hidden] {
     display: none;
+  }
+
+  .zi-media-live {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-block-size: 14px;
+  }
+
+  .zi-media-live-badge {
+    flex: none;
+    padding: 1px 5px;
+    border-radius: 3px;
+    background: #e91916;
+    color: #fff;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 12px;
+  }
+
+  .zi-media-live-bar {
+    flex: 1;
+    block-size: 4px;
+    border-radius: 999px;
+    background: light-dark(rgba(0, 0, 0, 0.18), rgba(255, 255, 255, 0.22));
   }
 
   .zi-media-elapsed,

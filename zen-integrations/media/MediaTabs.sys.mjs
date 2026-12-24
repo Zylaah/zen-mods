@@ -43,6 +43,22 @@ export function mediaServiceName(value) {
   return MEDIA_HOSTS.get(mediaHost(value)) || '';
 }
 
+const TWITCH_LIVE_HOSTS = new Set(['twitch.tv', 'www.twitch.tv', 'm.twitch.tv']);
+const TWITCH_NON_LIVE = ['/videos/', '/video/', '/clip/', '/directory', '/downloads', '/settings', '/inventory', '/wallet', '/subscriptions', '/drops'];
+
+export function isTwitchLiveUrl(value) {
+  try {
+    const url = new URL(value);
+    const host = url.hostname.toLowerCase();
+    if (!TWITCH_LIVE_HOSTS.has(host)) return false;
+    const path = url.pathname.toLowerCase();
+    if (!path || path === '/') return false;
+    return !TWITCH_NON_LIVE.some((part) => path === part || path.startsWith(part) || path.includes(part));
+  } catch (e) {
+    return false;
+  }
+}
+
 export class MediaTabs {
   constructor(app) {
     this.app = app;
@@ -90,6 +106,14 @@ export class MediaTabs {
       if (name) return name;
     }
     return 'Media';
+  }
+
+  isTwitchLiveTab(tab) {
+    try {
+      const spec = tab?.linkedBrowser?.currentURI?.spec;
+      if (spec) return isTwitchLiveUrl(spec);
+    } catch (e) {}
+    return this.getUrlHints(tab).some((hint) => isTwitchLiveUrl(hint));
   }
 
   isMediaAnchor(tab) {

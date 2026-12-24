@@ -160,7 +160,14 @@ export class MediaPanel {
     const duration = this.html('span', 'zi-media-duration', '0:00');
     progress.append(elapsed, label, seek, duration);
 
-    body.append(title, artist, toolbar, progress);
+    const live = this.html('div', 'zi-media-live');
+    live.hidden = true;
+    const liveBadge = this.html('span', 'zi-media-live-badge', 'LIVE');
+    const liveBar = this.html('span', 'zi-media-live-bar');
+    liveBar.setAttribute('aria-hidden', 'true');
+    live.append(liveBadge, liveBar);
+
+    body.append(title, artist, toolbar, progress, live);
     wrapper.append(art, body);
     panel.appendChild(wrapper);
 
@@ -201,6 +208,7 @@ export class MediaPanel {
       prev: panel.querySelector('.zi-media-prev'),
       next: panel.querySelector('.zi-media-next'),
       progress: panel.querySelector('.zi-media-progress'),
+      live: panel.querySelector('.zi-media-live'),
       seek: panel.querySelector('.zi-media-seek'),
       elapsed: panel.querySelector('.zi-media-elapsed'),
       duration: panel.querySelector('.zi-media-duration')
@@ -543,7 +551,9 @@ export class MediaPanel {
     this.setDisabled(ui.prev, !live || !session.canPrev);
     this.setDisabled(ui.next, !live || !session.canNext);
 
-    const hideBar = duration >= 900000;
+    const twitchLive = this.app.tabs.isTwitchLiveTab(tab);
+    ui.live.hidden = !twitchLive;
+    const hideBar = twitchLive || duration >= 900000;
     ui.progress.hidden = hideBar;
     const seekable = live && session.canSeek && !hideBar;
     if (seekable) ui.seek.removeAttribute('disabled');
