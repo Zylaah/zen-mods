@@ -151,7 +151,10 @@ export class MediaPanel {
       this.control('zi-media-play', 'Play', ICONS.play, () => this.toggle()),
       this.control('zi-media-next', 'Next', ICONS.next, () => this.skip('next'))
     );
-    toolbar.append(seekGroup, transport);
+    const split = this.html('span', 'zi-media-split');
+    split.setAttribute('role', 'separator');
+    split.setAttribute('aria-orientation', 'horizontal');
+    toolbar.append(transport, split, seekGroup);
 
     const progress = this.html('div', 'zi-media-progress');
     const elapsed = this.html('span', 'zi-media-elapsed', '0:00');
