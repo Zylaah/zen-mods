@@ -28,6 +28,27 @@ export function sessionActive(tab) {
   }
 }
 
+export function controllerId(controller) {
+  try {
+    return controller?.id ?? null;
+  } catch (e) {
+    return null;
+  }
+}
+
+export function positionFromEvent(event) {
+  if (!event) return null;
+  const duration = Number(event.duration);
+  const position = Number(event.position);
+  const playbackRate = Number(event.playbackRate);
+  if (!Number.isFinite(duration) && !Number.isFinite(position)) return null;
+  return {
+    duration: Number.isFinite(duration) ? duration : 0,
+    position: Number.isFinite(position) ? position : 0,
+    playbackRate: Number.isFinite(playbackRate) && playbackRate ? playbackRate : 1
+  };
+}
+
 export function supportedKeys(controller) {
   try {
     return Array.from(controller?.supportedKeys || []);
@@ -105,6 +126,7 @@ export function readSession(tab) {
   if (!title) title = String(tab?.getAttribute('label') || tab?.label || '');
   return {
     controller: active ? controller : null,
+    controllerId: active ? controllerId(controller) : null,
     active,
     title,
     artist,

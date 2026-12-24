@@ -8,8 +8,10 @@ const {
 );
 const {
   bindController,
+  controllerId,
   formatSeconds,
   hasKey,
+  positionFromEvent,
   readSession,
   tabController
 } = ChromeUtils.importESModule(
@@ -39,6 +41,10 @@ export class MediaPanel {
     this.tick = null;
     this.dragging = false;
     this.last = null;
+    this.clock = null;
+    this.boundId = null;
+    this.polledPosition = null;
+    this.polledDuration = null;
     try {
       Services.prefs.addObserver(CONFIG.HOVER_PANELS_PREF, () => {
         if (!hoverPanelsEnabled('media')) this.hide();
@@ -51,11 +57,7 @@ export class MediaPanel {
   }
 
   isOpen() {
-    try {
-      return this.app.panelElement?.state === 'open';
-    } catch (e) {
-      return false;
-    }
+    return this.panelVisible();
   }
 
   html(tag, className, text) {
@@ -329,6 +331,10 @@ export class MediaPanel {
     if (this.app.panelElement) this.app.panelElement.hidePopup();
     this.app.hoveredTab = null;
     this.last = null;
+    this.clock = null;
+    this.boundId = null;
+    this.polledPosition = null;
+    this.polledDuration = null;
     this.closing = false;
   }
 
@@ -365,6 +371,9 @@ export class MediaPanel {
       this.unbind = null;
     }
     this.bound = null;
+    this.boundId = null;
+    this.polledPosition = null;
+    this.polledDuration = null;
     if (this.tick) {
       this.app.window.clearInterval(this.tick);
       this.tick = null;
@@ -373,32 +382,91 @@ export class MediaPanel {
   }
 
   watchController(controller) {
-    if (this.bound === controller) return;
+    const id = controllerId(controller);
+    if (this.bound === controller && this.boundId === id) return;
     if (this.unbind) this.unbind();
     this.bound = controller;
+    this.boundId = id;
+    this.clock = null;
     if (!controller) {
       this.unbind = null;
       return;
     }
-    const refresh = () => this.render();
     this.unbind = bindController(controller, {
-      playbackstatechange: refresh,
-      positionstatechange: refresh,
-      metadatachange: refresh,
-      supportedkeyschange: refresh,
-      deactivated: refresh
+      playbackstatechange: () => this.render(),
+      positionstatechange: (event) => this.onPositionEvent(event),
+      metadatachange: () => this.onMetadataChange(),
+      supportedkeyschange: () => this.render(),
+      deactivated: () => this.onDeactivated()
     });
   }
 
   syncSession() {
-    if (!this.isOpen() || !this.app.hoveredTab) return;
+    if (!this.panelVisible() || !this.app.hoveredTab) return;
     const controller = tabController(this.app.hoveredTab);
-    const active = !!(controller && controller.isActive);
+    let active = false;
+    try { active = !!(controller && controller.isActive); } catch (e) {}
+    const id = active ? controllerId(controller) : null;
+    if (active && this.boundId != null && id != null && id !== this.boundId) {
+      this.last = null;
+      this.clock = null;
+    }
     this.watchController(active ? controller : null);
     this.render();
     if (!this.tick) {
-      this.tick = this.app.window.setInterval(() => this.syncSession(), 500);
+      this.tick = this.app.window.setInterval(() => this.syncSession(), 250);
     }
+  }
+
+  panelVisible() {
+    try {
+      const state = this.app.panelElement?.state;
+      return state === 'open' || state === 'showing';
+    } catch (e) {
+      return false;
+    }
+  }
+
+  adoptClock(state, playing) {
+    if (!state) return;
+    this.clock = {
+      position: Number(state.position) || 0,
+      duration: Number(state.duration) || 0,
+      playbackRate: Number(state.playbackRate) || 1,
+      playing: !!playing,
+      reportedPosition: Number(state.position) || 0,
+      reportedDuration: Number(state.duration) || 0,
+      at: Date.now()
+    };
+  }
+
+  currentPosition() {
+    if (!this.clock) return 0;
+    if (!this.clock.playing || this.dragging) return this.clock.position;
+    const elapsed = (Date.now() - this.clock.at) / 1000;
+    const next = this.clock.position + elapsed * this.clock.playbackRate;
+    if (this.clock.duration > 0) return Math.min(this.clock.duration, next);
+    return next;
+  }
+
+  onPositionEvent(event) {
+    const state = positionFromEvent(event);
+    const controller = this.controller();
+    let playing = false;
+    try { playing = !!controller?.isPlaying; } catch (e) {}
+    if (state) this.adoptClock(state, playing);
+    this.render();
+  }
+
+  onMetadataChange() {
+    this.last = null;
+    this.clock = null;
+    this.render();
+  }
+
+  onDeactivated() {
+    this.clock = null;
+    this.render();
   }
 
   paintPlay(button, playing) {
@@ -414,9 +482,30 @@ export class MediaPanel {
     const tab = this.app.hoveredTab;
     if (!ui || !tab) return;
     const session = readSession(tab);
-    if (session.active) this.last = session;
+    if (session.active) {
+      if (this.last?.controllerId != null && session.controllerId != null && this.last.controllerId !== session.controllerId) {
+        this.clock = null;
+      }
+      if (this.last?.title && session.title && this.last.title !== session.title) {
+        this.clock = null;
+      }
+      this.last = session;
+      const firstPoll = this.polledPosition == null && this.polledDuration == null;
+      const polledMoved = this.polledPosition !== session.position || this.polledDuration !== session.duration;
+      this.polledPosition = session.position;
+      this.polledDuration = session.duration;
+      if (!this.clock || (!firstPoll && polledMoved)) {
+        this.adoptClock(session, session.playing);
+      } else if (this.clock.playing !== session.playing) {
+        this.clock.position = this.currentPosition();
+        this.clock.playing = session.playing;
+        this.clock.at = Date.now();
+      }
+    }
     const view = session.active ? session : (this.last || session);
     const live = session.active;
+    const position = live ? this.currentPosition() : (this.clock?.position || view.position);
+    const duration = this.clock?.duration || view.duration;
 
     ui.title.textContent = view.title || 'YouTube';
     ui.title.setAttribute('aria-label', 'Open ' + (view.title || 'YouTube'));
@@ -435,18 +524,18 @@ export class MediaPanel {
     this.setDisabled(ui.back, !live || !session.canSeek);
     this.setDisabled(ui.forward, !live || !session.canSeek);
 
-    const hideBar = view.hidePosition;
+    const hideBar = duration >= 900000;
     ui.progress.hidden = hideBar;
     const seekable = live && session.canSeek && !hideBar;
     if (seekable) ui.seek.removeAttribute('disabled');
     else ui.seek.setAttribute('disabled', '');
-    if (!this.dragging && !hideBar && view.duration) {
-      const value = Math.max(0, Math.min(100, (view.position / view.duration) * 100));
+    if (!this.dragging && !hideBar && duration) {
+      const value = Math.max(0, Math.min(100, (position / duration) * 100));
       ui.seek.value = String(value);
       ui.seek.style.setProperty('--control-value', String(value));
-      ui.elapsed.textContent = formatSeconds(view.position);
-      ui.duration.textContent = formatSeconds(view.duration);
-      ui.seek.setAttribute('aria-valuetext', formatSeconds(view.position) + ' of ' + formatSeconds(view.duration));
+      ui.elapsed.textContent = formatSeconds(position);
+      ui.duration.textContent = formatSeconds(duration);
+      ui.seek.setAttribute('aria-valuetext', formatSeconds(position) + ' of ' + formatSeconds(duration));
     }
   }
 
@@ -467,6 +556,7 @@ export class MediaPanel {
       if (controller.isPlaying) controller.pause('user');
       else controller.play();
     } catch (e) {}
+    this.clock = null;
     this.render();
   }
 
@@ -489,7 +579,13 @@ export class MediaPanel {
       if (next < 0) next = 0;
       if (duration && next > duration) next = duration;
       controller.seekTo(next);
+      if (this.clock) {
+        this.clock.position = next;
+        this.clock.reportedPosition = next;
+        this.clock.at = Date.now();
+      }
     } catch (e) {}
+    this.render();
   }
 
   onSeekDrag() {
@@ -510,11 +606,18 @@ export class MediaPanel {
     const view = this.last;
     this.dragging = false;
     const controller = this.controller();
-    if (!ui || !view?.duration || !controller) return;
+    const duration = this.clock?.duration || view?.duration;
+    if (!ui || !duration || !controller) return;
     try {
       if (hasKey(controller, 'seekto')) {
-        controller.seekTo((Number(ui.seek.value) / 100) * view.duration);
+        const next = (Number(ui.seek.value) / 100) * duration;
+        controller.seekTo(next);
         controller.play();
+        this.adoptClock({
+          position: next,
+          duration,
+          playbackRate: this.clock?.playbackRate || 1
+        }, true);
       }
     } catch (e) {}
     this.render();

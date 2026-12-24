@@ -79,7 +79,13 @@ export class MediaTabs {
 
   setup() {
     this.refreshAnchors();
-    const onChange = () => this.scheduleRefresh();
+    const onChange = (event) => {
+      const tab = event?.target;
+      if (this.app.panel.isOpen() && tab && tab === this.app.hoveredTab) {
+        this.app.panel.syncSession();
+      }
+      this.scheduleRefresh();
+    };
     const container = this.gBrowser?.tabContainer;
     if (container) {
       container.addEventListener('TabAttrModified', onChange);
