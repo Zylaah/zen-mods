@@ -66,8 +66,8 @@ export class MediaPanel {
 
   icon(paths) {
     const svg = this.document.createElementNS(SVG_NS, 'svg');
-    svg.setAttribute('width', '40');
-    svg.setAttribute('height', '40');
+    svg.setAttribute('width', '24');
+    svg.setAttribute('height', '24');
     svg.setAttribute('viewBox', '0 0 16 16');
     svg.setAttribute('aria-hidden', 'true');
     for (const item of paths) {
