@@ -22,15 +22,12 @@ const HTML_NS = 'http://www.w3.org/1999/xhtml';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const PANEL_ID = 'zi-media-panel';
 const PANEL_HEIGHT = 88;
-const SEEK_STEP = 10;
 
 const ICONS = {
-  back: ['M3.5 8a4.5 4.5 0 1 0 1.4-3.3', 'M3.5 3.2v3.2h3.2'],
   prev: ['M4 3.5v9', { d: 'M12.5 3.8 6.2 8l6.3 4.2z' }],
   play: [{ d: 'M5 3.4v9.2L13 8z' }],
   pause: [{ d: 'M5.2 3.5h2.1v9H5.2z' }, { d: 'M8.7 3.5h2.1v9H8.7z' }],
-  next: ['M12 3.5v9', { d: 'M3.5 3.8 9.8 8 3.5 12.2z' }],
-  forward: ['M12.5 8a4.5 4.5 0 1 1-1.4-3.3', 'M12.5 3.2v3.2H9.3']
+  next: ['M12 3.5v9', { d: 'M3.5 3.8 9.8 8 3.5 12.2z' }]
 };
 
 export class MediaPanel {
@@ -136,25 +133,15 @@ export class MediaPanel {
     const toolbar = this.html('div', 'zi-media-toolbar');
     toolbar.setAttribute('role', 'toolbar');
     toolbar.setAttribute('aria-label', 'Playback');
-    const seekGroup = this.html('div', 'zi-media-group');
-    seekGroup.setAttribute('role', 'group');
-    seekGroup.setAttribute('aria-label', 'Skip');
     const transport = this.html('div', 'zi-media-group');
     transport.setAttribute('role', 'group');
     transport.setAttribute('aria-label', 'Transport');
-    seekGroup.append(
-      this.control('zi-media-back', 'Back 10 seconds', ICONS.back, () => this.nudge(-SEEK_STEP)),
-      this.control('zi-media-forward', 'Forward 10 seconds', ICONS.forward, () => this.nudge(SEEK_STEP))
-    );
     transport.append(
       this.control('zi-media-prev', 'Previous', ICONS.prev, () => this.skip('prev')),
       this.control('zi-media-play', 'Play', ICONS.play, () => this.toggle()),
       this.control('zi-media-next', 'Next', ICONS.next, () => this.skip('next'))
     );
-    const split = this.html('span', 'zi-media-split');
-    split.setAttribute('role', 'separator');
-    split.setAttribute('aria-orientation', 'horizontal');
-    toolbar.append(transport, split, seekGroup);
+    toolbar.append(transport);
 
     const progress = this.html('div', 'zi-media-progress');
     const elapsed = this.html('span', 'zi-media-elapsed', '0:00');
@@ -211,8 +198,6 @@ export class MediaPanel {
       play: panel.querySelector('.zi-media-play'),
       prev: panel.querySelector('.zi-media-prev'),
       next: panel.querySelector('.zi-media-next'),
-      back: panel.querySelector('.zi-media-back'),
-      forward: panel.querySelector('.zi-media-forward'),
       progress: panel.querySelector('.zi-media-progress'),
       seek: panel.querySelector('.zi-media-seek'),
       elapsed: panel.querySelector('.zi-media-elapsed'),
@@ -557,8 +542,6 @@ export class MediaPanel {
     this.setDisabled(ui.play, !live);
     this.setDisabled(ui.prev, !live || !session.canPrev);
     this.setDisabled(ui.next, !live || !session.canNext);
-    this.setDisabled(ui.back, !live || !session.canSeek);
-    this.setDisabled(ui.forward, !live || !session.canSeek);
 
     const hideBar = duration >= 900000;
     ui.progress.hidden = hideBar;
@@ -603,25 +586,6 @@ export class MediaPanel {
       if (which === 'prev' && hasKey(controller, 'previoustrack')) controller.prevTrack();
       if (which === 'next' && hasKey(controller, 'nexttrack')) controller.nextTrack();
     } catch (e) {}
-  }
-
-  nudge(delta) {
-    const controller = this.controller();
-    if (!controller || !hasKey(controller, 'seekto')) return;
-    try {
-      const state = controller.getPositionState() || {};
-      const duration = Number(state.duration) || 0;
-      let next = (Number(state.position) || 0) + delta;
-      if (next < 0) next = 0;
-      if (duration && next > duration) next = duration;
-      controller.seekTo(next);
-      if (this.clock) {
-        this.clock.position = next;
-        this.clock.reportedPosition = next;
-        this.clock.at = Date.now();
-      }
-    } catch (e) {}
-    this.render();
   }
 
   onSeekDrag() {

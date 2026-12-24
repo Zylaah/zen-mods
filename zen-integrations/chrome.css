@@ -770,25 +770,16 @@
 
   .zi-media-toolbar {
     display: flex;
-    flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 0;
+    justify-content: flex-end;
     margin-top: 0;
   }
 
   .zi-media-group {
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-end;
     gap: 2px;
-  }
-
-  .zi-media-split {
-    display: block;
-    width: 100%;
-    height: 0;
-    opacity: 0;
   }
 
   .zi-media-toolbar button {
@@ -797,30 +788,25 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 24px;
-    height: 24px;
+    min-inline-size: 24px;
+    min-block-size: 24px;
     margin: 0;
     padding: 0;
     border: 0;
-    border-radius: 50%;
-    --zen-squircle-value: 1;
-    corner-shape: round !important;
-    background: transparent;
+    background: none;
     color: inherit;
     cursor: pointer;
   }
 
-  .zi-media-toolbar button:hover {
-    background: light-dark(rgba(0, 0, 0, 0.08), rgba(255, 255, 255, 0.1));
+  @media (hover: hover) {
+    .zi-media-toolbar button:hover {
+      opacity: 0.7;
+    }
   }
 
   .zi-media-toolbar button[aria-disabled="true"] {
     opacity: 0.35;
     cursor: default;
-  }
-
-  .zi-media-play {
-    background: light-dark(rgba(210, 210, 210), rgba(69, 69, 69)) !important;
   }
 
   .zi-media-progress {
