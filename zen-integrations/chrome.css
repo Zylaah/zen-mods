@@ -696,6 +696,9 @@
   .zi-media-title {
     grid-column: 1;
     grid-row: 1;
+    min-width: 0;
+    width: 100%;
+    overflow: hidden;
   }
 
   .zi-media-artist {
@@ -713,19 +716,20 @@
     grid-row: 3;
   }
 
-  .zi-media-title,
   .zi-media-artist {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .zi-media-title {
+  .zi-media-title-text {
     appearance: none;
     -moz-appearance: none;
-    display: block;
-    width: 100%;
-    min-width: 0;
+    display: inline-block;
+    position: relative;
+    flex: none;
+    width: max-content;
+    max-width: none;
     margin: 0;
     padding: 0;
     border: 0;
@@ -736,26 +740,21 @@
     font-weight: 600;
     line-height: 14px;
     text-align: start;
+    white-space: nowrap;
     cursor: pointer;
   }
 
-  .zi-media-title-text {
-    display: inline-block;
-    position: relative;
-    max-width: none;
-  }
-
-  .zi-media-title[overflow] {
-    text-overflow: clip;
-  }
-
   @media (prefers-reduced-motion: no-preference) {
-    #zi-media-panel:is([data-open], :hover, :focus-within) .zi-media-title[overflow] .zi-media-title-text {
+    .zi-media-title-text[overflow] {
       animation: zi-media-back-and-forth-text 10s infinite ease-in-out;
     }
   }
 
-  .zi-media-title:focus-visible,
+  .zi-media-title-text:focus-visible {
+    outline: 2px solid light-dark(#0c0c0d, #f9f9fa);
+    outline-offset: -2px;
+  }
+
   .zi-media-toolbar button:focus-visible,
   .zi-media-seek:focus-visible {
     outline: 2px solid light-dark(#0c0c0d, #f9f9fa);
@@ -788,20 +787,14 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    min-inline-size: 24px;
-    min-block-size: 24px;
+    min-inline-size: 28px;
+    min-block-size: 28px;
     margin: 0;
     padding: 0;
     border: 0;
     background: none;
     color: inherit;
     cursor: pointer;
-  }
-
-  @media (hover: hover) {
-    .zi-media-toolbar button:hover {
-      opacity: 0.7;
-    }
   }
 
   .zi-media-toolbar button[aria-disabled="true"] {

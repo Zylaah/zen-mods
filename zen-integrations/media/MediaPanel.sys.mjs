@@ -66,8 +66,8 @@ export class MediaPanel {
 
   icon(paths) {
     const svg = this.document.createElementNS(SVG_NS, 'svg');
-    svg.setAttribute('width', '16');
-    svg.setAttribute('height', '16');
+    svg.setAttribute('width', '20');
+    svg.setAttribute('height', '20');
     svg.setAttribute('viewBox', '0 0 16 16');
     svg.setAttribute('aria-hidden', 'true');
     for (const item of paths) {
@@ -121,10 +121,11 @@ export class MediaPanel {
     const art = this.html('img', 'zi-media-art');
     art.alt = '';
     const body = this.html('div', 'zi-media-body');
-    const title = this.html('button', 'zi-media-title');
-    title.type = 'button';
-    title.appendChild(this.html('span', 'zi-media-title-text'));
-    title.addEventListener('click', (event) => {
+    const title = this.html('div', 'zi-media-title');
+    const titleText = this.html('button', 'zi-media-title-text');
+    titleText.type = 'button';
+    title.appendChild(titleText);
+    titleText.addEventListener('click', (event) => {
       event.preventDefault();
       event.stopPropagation();
       if (this.app.hoveredTab) this.app.tabs.focusTab(this.app.hoveredTab);
@@ -173,6 +174,7 @@ export class MediaPanel {
     panel.addEventListener('popupshown', () => {
       panel.setAttribute('data-open', 'true');
       this.measureTitle();
+      this.app.window.requestAnimationFrame(() => this.measureTitle());
     });
     panel.addEventListener('popuphidden', () => {
       panel.removeAttribute('data-open');
@@ -181,7 +183,7 @@ export class MediaPanel {
     });
     document.documentElement.appendChild(panel);
     this.app.panelElement = panel;
-    this.watchTitleSize(title);
+    this.watchTitleSize(title, titleText);
     this.updateTheme();
     this.watchThemeChanges();
   }
@@ -465,10 +467,11 @@ export class MediaPanel {
     this.render();
   }
 
-  watchTitleSize(title) {
+  watchTitleSize(title, text) {
     if (!title || this.titleObserver) return;
     this.titleObserver = new this.app.window.ResizeObserver(() => this.measureTitle());
     this.titleObserver.observe(title);
+    if (text) this.titleObserver.observe(text);
   }
 
   measureTitle() {
@@ -479,9 +482,9 @@ export class MediaPanel {
 
   markTitleOverflow(title, text) {
     if (!title || !text || !title.clientWidth) return;
-    const overflows = title.scrollWidth > title.clientWidth || text.scrollWidth > title.clientWidth;
-    if (overflows) title.setAttribute('overflow', '');
-    else title.removeAttribute('overflow');
+    const overflows = text.scrollWidth > title.clientWidth;
+    if (overflows) text.setAttribute('overflow', '');
+    else text.removeAttribute('overflow');
   }
 
   paintPlay(button, playing) {
@@ -523,13 +526,10 @@ export class MediaPanel {
     const duration = this.clock?.duration || view.duration;
 
     const title = view.title || 'YouTube';
-    if (ui.titleText.textContent !== title) {
-      ui.titleText.textContent = title;
-      this.app.window.requestAnimationFrame(() => this.measureTitle());
-    } else if (!ui.title.clientWidth) {
-      this.app.window.requestAnimationFrame(() => this.measureTitle());
-    }
-    ui.title.setAttribute('aria-label', 'Open ' + title);
+    if (ui.titleText.textContent !== title) ui.titleText.textContent = title;
+    if (ui.title.clientWidth) this.measureTitle();
+    else this.app.window.requestAnimationFrame(() => this.measureTitle());
+    ui.titleText.setAttribute('aria-label', 'Open ' + title);
     ui.artist.textContent = view.artist || '';
     if (view.artwork) {
       if (ui.art.getAttribute('src') !== view.artwork) ui.art.setAttribute('src', view.artwork);
