@@ -22,6 +22,9 @@ const { outlookProvider } = ChromeUtils.importESModule(
 const { createLiveCalendar } = ChromeUtils.importESModule(
   'chrome://sine/content/zen-integrations/calendar/LiveCalendar.sys.mjs' + new URL(import.meta.url).search
 );
+const { createMediaHover } = ChromeUtils.importESModule(
+  'chrome://sine/content/zen-integrations/media/MediaHover.sys.mjs' + new URL(import.meta.url).search
+);
 const { loadAccounts } = ChromeUtils.importESModule(
   'chrome://sine/content/zen-integrations/Accounts.sys.mjs' + new URL(import.meta.url).search
 );
@@ -57,6 +60,7 @@ export class ZenIntegrations {
     this.panel = new ZenPanel(this);
     this.tabs = new ZenTabs(this);
     this.calendar = createLiveCalendar(window);
+    this.media = createMediaHover(window);
     this.mailSession = new Set();
   }
 
@@ -88,11 +92,13 @@ export class ZenIntegrations {
     }
     this.scan.startPoll();
     this.calendar.init();
+    this.media.init();
     debugLog('Initialized');
   }
 
   destroy() {
     try { this.calendar.destroy(); } catch (e) {}
+    try { this.media.destroy(); } catch (e) {}
     try { this.tabs.hideConnectCallout(); } catch (e) {}
     this.tabs.stopInboxWatch();
     this.scan.stopPoll();

@@ -42,6 +42,7 @@ export function hoverPanelsEnabled(kind) {
     if (!Services.prefs.getBoolPref(CONFIG.HOVER_PANELS_PREF, true)) return false;
     if (kind === 'mail') return Services.prefs.getBoolPref(CONFIG.MAIL_PANELS_PREF, true);
     if (kind === 'calendar') return Services.prefs.getBoolPref(CONFIG.CALENDAR_PANELS_PREF, true);
+    if (kind === 'media') return true;
     return true;
   } catch (e) {
     return true;

@@ -1,8 +1,8 @@
 {
-  "version": "1.4.3",
+  "version": "1.5.0",
   "id": "zen-integrations",
   "name": "Zen Integrations",
-  "description": "Unread Gmail and Outlook, and today's Google Calendar, on essential or pinned tabs",
+  "description": "Unread Gmail and Outlook, today's calendar, and YouTube playback on essential or pinned tabs",
   "scripts": {
     "zen-integrations.uc.js": {
       "include": [
@@ -23,10 +23,11 @@
     "Outlook",
     "Essentials",
     "Unread",
-    "Calendar"
+    "Calendar",
+    "YouTube"
   ],
   "createdAt": "2025-12-08",
-  "updatedAt": "2026-12-12",
+  "updatedAt": "2026-12-24",
   "fork": ["zen"],
   "ai": "yes"
 }

@@ -1,6 +1,6 @@
 # Zen Integrations
 
-A Zen Browser mod for Sine. Hover an essential or pinned Gmail or Outlook tab to see unread mail. Hover a Google Calendar pin, or an Outlook calendar pin, to see today.
+A Zen Browser mod for Sine. Hover an essential or pinned Gmail or Outlook tab to see unread mail. Hover a Google Calendar pin, or an Outlook calendar pin, to see today. Hover a YouTube pin after playback starts to control the video.
 
 ## Features
 
@@ -11,6 +11,7 @@ A Zen Browser mod for Sine. Hover an essential or pinned Gmail or Outlook tab to
 - Each Firefox container keeps its own mailbox, so one container per account
 - Provider sections in settings show the connected account count and per-account actions
 - Today's Google or Outlook calendar, with a join pill when a meeting is close
+- YouTube and YouTube Music playback controls on a pinned or essential tab
 
 Gmail reads the Atom feed with that tab's cookies. Outlook reads Microsoft Graph when `zen-integrations.outlook.clientId` is set to your own app id. Until then, Outlook reads the message list in the loaded tab, and an unloaded pin shows the last saved list.
 
@@ -25,11 +26,12 @@ Gmail reads the Atom feed with that tab's cookies. Outlook reads Microsoft Graph
 
 1. Pin Gmail (`mail.google.com`) or Outlook (`outlook.office.com`, `outlook.office365.com`, `outlook.live.com`, or `outlook.cloud.microsoft`) as an essential or pinned tab.
 2. Sign in once in that tab so Gmail or Outlook has its own session. Outlook mail and the Outlook day view need your own Microsoft app. Google Calendar needs your own Google app. Both are in [App setup](#app-setup). Without the Microsoft app id, Outlook mail has to be loaded for a new unread list, and the Outlook day view stays empty.
-3. Hover the tab. The round cog on the panel offers Refresh, Open, and Turn Off. Turn Off Inbox Previews stops mail panels. Turn Off Calendar Previews stops the day view. **Show hover panels** in the accounts dialog turns both back on.
-4. Click a row to open it. **+** opens compose.
-5. Open the settings button on the Zen Integrations card in Sine, or run **Zen Integrations accounts** from the command palette. **Show hover panels** sits at the top of that dialog. Each provider section shows how many accounts are connected, an **Add account** button, and a **…** menu for that provider's app credentials.
-6. **Add account** picks a Firefox container. **Connect** on Google starts the Calendar sign-in and enables Gmail for that same container. **Connect** on Outlook starts mail and calendar sign-in. The **…** on an account row renames or removes that account. **Disconnect** hides that account's panels, stops fetching, and deletes its token.
-7. A pinned Gmail, Outlook, or Calendar tab that has no account yet appears as a dashed **Detected** row. Connect it to adopt that container; a pinned tab alone never enables an account.
+3. Hover the tab. The round cog on the mail and calendar panels offers Refresh, Open, and Turn Off. Turn Off Inbox Previews stops mail panels. Turn Off Calendar Previews stops the day view. **Show hover panels** in the accounts dialog turns mail, calendar, and the YouTube widget back on.
+4. Pin YouTube, YouTube Music, or a `youtu.be` tab. Start playback, then hover the pin. The widget stays up if the video ends, so autoplay can pick up the next item. A discarded tab shows nothing.
+5. Click a row to open it. **+** opens compose.
+6. Open the settings button on the Zen Integrations card in Sine, or run **Zen Integrations accounts** from the command palette. **Show hover panels** sits at the top of that dialog. Each provider section shows how many accounts are connected, an **Add account** button, and a **…** menu for that provider's app credentials.
+7. **Add account** picks a Firefox container. **Connect** on Google starts the Calendar sign-in and enables Gmail for that same container. **Connect** on Outlook starts mail and calendar sign-in. The **…** on an account row renames or removes that account. **Disconnect** hides that account's panels, stops fetching, and deletes its token.
+8. A pinned Gmail, Outlook, or Calendar tab that has no account yet appears as a dashed **Detected** row. Connect it to adopt that container; a pinned tab alone never enables an account.
 
 One account per provider per Firefox container. Gmail and Google Calendar share that container's Google account. Outlook's `live`, `office`, `office365`, and `cloud` hosts also share one account per container, so a host change does not create a second account or lose its token.
 
@@ -72,7 +74,7 @@ While the consent screen stays in **Testing**, Google expires the refresh token 
 
 | Preference | Default | Description |
 | ---------- | ------- | ----------- |
-| `zen-integrations.hover-panels` | `true` | Hover panels for unread mail and the calendar day view. Off leaves fetching and the join pill alone. |
+| `zen-integrations.hover-panels` | `true` | Hover panels for unread mail, the calendar day view, and the YouTube widget. Off leaves fetching and the join pill alone. |
 | `zen-integrations.gmail.url` | `mail.google.com` | Gmail domain to detect. `live-gmail.url` is still read if the new pref is unset. |
 | `zen-integrations.debug` | `false` | Log to the Browser Console. `live-gmail.debug` is still read if the new pref is unset. |
 | `zen-integrations.outlook.clientId` | empty | Your Microsoft app id. Empty keeps the Outlook tab scrape. |

@@ -418,7 +418,7 @@ export async function showAccountSettings(win, notice = '') {
   const hoverRow = make('label', 'zi-accounts-row zi-accounts-hover', body);
   const hoverCopy = make('div', 'zi-accounts-copy', hoverRow);
   make('div', 'zi-accounts-name', hoverCopy, 'Show hover panels');
-  make('div', 'zi-accounts-detail', hoverCopy, 'Unread mail and the calendar day view');
+  make('div', 'zi-accounts-detail', hoverCopy, 'Unread mail, the calendar day view, and the media widget');
   const hoverInput = make('input', 'zi-accounts-switch', hoverRow);
   hoverInput.type = 'checkbox';
   hoverInput.id = 'zi-hover-panels';
