@@ -663,12 +663,11 @@
 
   .zi-media-wrapper {
     display: flex;
-    align-items: stretch;
+    align-items: center;
     gap: 10px;
     box-sizing: border-box;
     width: 340px;
-    min-height: 96px;
-    padding: 10px;
+    padding: 8px;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     font-size: 11px;
     color: light-dark(#0c0c0d, #f9f9fa);
@@ -687,8 +686,10 @@
     display: flex;
     flex: 1;
     flex-direction: column;
+    justify-content: space-between;
     min-width: 0;
-    gap: 4px;
+    height: 72px;
+    gap: 0;
   }
 
   .zi-media-title,
@@ -701,6 +702,9 @@
   .zi-media-title {
     appearance: none;
     -moz-appearance: none;
+    display: block;
+    width: 100%;
+    min-width: 0;
     margin: 0;
     padding: 0;
     border: 0;
@@ -709,8 +713,45 @@
     font: inherit;
     font-size: 12px;
     font-weight: 600;
+    line-height: 14px;
     text-align: start;
     cursor: pointer;
+  }
+
+  .zi-media-title-text {
+    display: inline-block;
+    position: relative;
+    max-width: none;
+  }
+
+  .zi-media-title[overflow] {
+    text-overflow: clip;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    #zi-media-panel:is(:hover, :focus-within) .zi-media-title[overflow] .zi-media-title-text {
+      animation: zi-media-back-and-forth-text 10s infinite ease-in-out;
+    }
+  }
+
+  @keyframes zi-media-back-and-forth-text {
+    0%,
+    10% {
+      transform: translateX(0);
+      left: 0;
+    }
+
+    45%,
+    65% {
+      transform: translateX(calc(-100% - 5px));
+      left: 100%;
+    }
+
+    90%,
+    100% {
+      transform: translateX(0);
+      left: 0;
+    }
   }
 
   .zi-media-title:focus-visible,
@@ -723,6 +764,7 @@
   .zi-media-artist {
     opacity: 0.7;
     font-size: 10px;
+    line-height: 12px;
   }
 
   .zi-media-toolbar {
@@ -730,7 +772,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    margin-top: 2px;
+    margin-top: 0;
   }
 
   .zi-media-group {
@@ -745,8 +787,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 28px;
-    height: 28px;
+    width: 24px;
+    height: 24px;
     margin: 0;
     padding: 0;
     border: 0;
@@ -810,7 +852,7 @@
     appearance: none;
     flex: 1;
     inline-size: 100%;
-    block-size: 18px;
+    block-size: 14px;
     margin: 0;
     padding: 0;
     border: 0;

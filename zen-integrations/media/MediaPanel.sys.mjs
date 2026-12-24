@@ -21,7 +21,7 @@ const {
 const HTML_NS = 'http://www.w3.org/1999/xhtml';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const PANEL_ID = 'zi-media-panel';
-const PANEL_HEIGHT = 112;
+const PANEL_HEIGHT = 88;
 const SEEK_STEP = 10;
 
 const ICONS = {
@@ -126,6 +126,7 @@ export class MediaPanel {
     const body = this.html('div', 'zi-media-body');
     const title = this.html('button', 'zi-media-title');
     title.type = 'button';
+    title.appendChild(this.html('span', 'zi-media-title-text'));
     title.addEventListener('click', (event) => {
       event.preventDefault();
       event.stopPropagation();
@@ -196,6 +197,7 @@ export class MediaPanel {
       panel,
       art: panel.querySelector('.zi-media-art'),
       title: panel.querySelector('.zi-media-title'),
+      titleText: panel.querySelector('.zi-media-title-text'),
       artist: panel.querySelector('.zi-media-artist'),
       play: panel.querySelector('.zi-media-play'),
       prev: panel.querySelector('.zi-media-prev'),
@@ -469,6 +471,13 @@ export class MediaPanel {
     this.render();
   }
 
+  markTitleOverflow(title, text) {
+    if (!title || !text) return;
+    title.setAttribute('data-measured', 'true');
+    if (text.scrollWidth > title.clientWidth) title.setAttribute('overflow', '');
+    else title.removeAttribute('overflow');
+  }
+
   paintPlay(button, playing) {
     if (!button) return;
     const label = playing ? 'Pause' : 'Play';
@@ -507,8 +516,15 @@ export class MediaPanel {
     const position = live ? this.currentPosition() : (this.clock?.position || view.position);
     const duration = this.clock?.duration || view.duration;
 
-    ui.title.textContent = view.title || 'YouTube';
-    ui.title.setAttribute('aria-label', 'Open ' + (view.title || 'YouTube'));
+    const title = view.title || 'YouTube';
+    if (ui.titleText.textContent !== title) {
+      ui.titleText.textContent = title;
+      ui.title.removeAttribute('data-measured');
+    }
+    if (!ui.title.hasAttribute('data-measured')) {
+      this.app.window.requestAnimationFrame(() => this.markTitleOverflow(ui.title, ui.titleText));
+    }
+    ui.title.setAttribute('aria-label', 'Open ' + title);
     ui.artist.textContent = view.artist || '';
     if (view.artwork) {
       if (ui.art.getAttribute('src') !== view.artwork) ui.art.setAttribute('src', view.artwork);
