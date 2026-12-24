@@ -750,28 +750,8 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    #zi-media-panel:is(:hover, :focus-within) .zi-media-title[overflow] .zi-media-title-text {
+    #zi-media-panel:is([data-open], :hover, :focus-within) .zi-media-title[overflow] .zi-media-title-text {
       animation: zi-media-back-and-forth-text 10s infinite ease-in-out;
-    }
-  }
-
-  @keyframes zi-media-back-and-forth-text {
-    0%,
-    10% {
-      transform: translateX(0);
-      left: 0;
-    }
-
-    45%,
-    65% {
-      transform: translateX(calc(-100% - 5px));
-      left: 100%;
-    }
-
-    90%,
-    100% {
-      transform: translateX(0);
-      left: 0;
     }
   }
 
@@ -791,7 +771,7 @@
   .zi-media-toolbar {
     display: flex;
     flex-direction: column;
-    align-items: flex-end;
+    align-items: center;
     justify-content: center;
     gap: 0;
     margin-top: 0;
@@ -800,7 +780,7 @@
   .zi-media-group {
     display: flex;
     align-items: center;
-    justify-content: flex-end;
+    justify-content: center;
     gap: 2px;
   }
 
@@ -931,6 +911,26 @@
   .zi-media-seek:disabled {
     opacity: 0.4;
     cursor: default;
+  }
+}
+
+@keyframes zi-media-back-and-forth-text {
+  0%,
+  10% {
+    transform: translateX(0);
+    left: 0;
+  }
+
+  45%,
+  65% {
+    transform: translateX(calc(-100% - 5px));
+    left: 100%;
+  }
+
+  90%,
+  100% {
+    transform: translateX(0);
+    left: 0;
   }
 }
 

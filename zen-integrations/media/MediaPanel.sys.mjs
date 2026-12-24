@@ -183,12 +183,18 @@ export class MediaPanel {
       }
     });
     panel.addEventListener('mouseleave', () => this.scheduleHide());
+    panel.addEventListener('popupshown', () => {
+      panel.setAttribute('data-open', 'true');
+      this.measureTitle();
+    });
     panel.addEventListener('popuphidden', () => {
+      panel.removeAttribute('data-open');
       this.unpinCompactChrome();
       this.stopWatch();
     });
     document.documentElement.appendChild(panel);
     this.app.panelElement = panel;
+    this.watchTitleSize(title);
     this.updateTheme();
     this.watchThemeChanges();
   }
@@ -474,10 +480,22 @@ export class MediaPanel {
     this.render();
   }
 
+  watchTitleSize(title) {
+    if (!title || this.titleObserver) return;
+    this.titleObserver = new this.app.window.ResizeObserver(() => this.measureTitle());
+    this.titleObserver.observe(title);
+  }
+
+  measureTitle() {
+    const ui = this.nodes();
+    if (!ui) return;
+    this.markTitleOverflow(ui.title, ui.titleText);
+  }
+
   markTitleOverflow(title, text) {
-    if (!title || !text) return;
-    title.setAttribute('data-measured', 'true');
-    if (text.scrollWidth > title.clientWidth) title.setAttribute('overflow', '');
+    if (!title || !text || !title.clientWidth) return;
+    const overflows = title.scrollWidth > title.clientWidth || text.scrollWidth > title.clientWidth;
+    if (overflows) title.setAttribute('overflow', '');
     else title.removeAttribute('overflow');
   }
 
@@ -522,10 +540,9 @@ export class MediaPanel {
     const title = view.title || 'YouTube';
     if (ui.titleText.textContent !== title) {
       ui.titleText.textContent = title;
-      ui.title.removeAttribute('data-measured');
-    }
-    if (!ui.title.hasAttribute('data-measured')) {
-      this.app.window.requestAnimationFrame(() => this.markTitleOverflow(ui.title, ui.titleText));
+      this.app.window.requestAnimationFrame(() => this.measureTitle());
+    } else if (!ui.title.clientWidth) {
+      this.app.window.requestAnimationFrame(() => this.measureTitle());
     }
     ui.title.setAttribute('aria-label', 'Open ' + title);
     ui.artist.textContent = view.artist || '';
