@@ -709,8 +709,8 @@
 
   .zi-media-toolbar {
     grid-column: 2;
-    grid-row: 1 / span 2;
-    align-self: end;
+    grid-row: 1 / -1;
+    align-self: center;
   }
 
   .zi-media-progress,
