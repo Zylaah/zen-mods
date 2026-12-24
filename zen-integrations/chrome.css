@@ -818,10 +818,17 @@
   .zi-media-elapsed,
   .zi-media-duration {
     flex: 0 0 auto;
-    min-width: 28px;
     font-variant-numeric: tabular-nums;
     font-size: 11px;
     opacity: 0.75;
+  }
+
+  .zi-media-elapsed {
+    text-align: end;
+  }
+
+  .zi-media-duration {
+    text-align: start;
   }
 
   .zi-media-seek-label {
