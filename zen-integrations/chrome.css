@@ -689,6 +689,7 @@
     grid-template-rows: auto auto 1fr;
     align-items: start;
     column-gap: 8px;
+    row-gap: 2px;
     min-width: 0;
     height: 72px;
   }
@@ -738,9 +739,9 @@
     background: none;
     color: inherit;
     font: inherit;
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 600;
-    line-height: 14px;
+    line-height: 18px;
     text-align: start;
     white-space: nowrap;
     cursor: pointer;
@@ -765,8 +766,8 @@
 
   .zi-media-artist {
     opacity: 0.7;
-    font-size: 10px;
-    line-height: 12px;
+    font-size: 12px;
+    line-height: 15px;
   }
 
   .zi-media-toolbar {
@@ -789,8 +790,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    min-inline-size: 28px;
-    min-block-size: 28px;
+    min-inline-size: 32px;
+    min-block-size: 32px;
     margin: 0;
     padding: 0;
     border: 0;
@@ -819,7 +820,7 @@
     flex: 0 0 auto;
     min-width: 28px;
     font-variant-numeric: tabular-nums;
-    font-size: 10px;
+    font-size: 11px;
     opacity: 0.75;
   }
 
