@@ -1,11 +1,11 @@
 # Zen Integrations — LLM Context
 
-> Version `1.5.0` (`theme.json` and `@version` in `zen-integrations.uc.js`).
-> One Sine mod. Gmail and Outlook unread panels, a Google or Outlook calendar day view, and a YouTube playback widget. Multiple accounts are supported through Firefox containers, one account per provider per container. Gmail has no OAuth. Outlook Graph uses this mod's own Microsoft app id for mail and calendar. Google Calendar uses this install's own Google desktop client. YouTube has no account.
+> Version `1.6.0` (`theme.json` and `@version` in `zen-integrations.uc.js`).
+> One Sine mod. Gmail and Outlook unread panels, a Google or Outlook calendar day view, and a playback widget for YouTube, Spotify, and Twitch. Multiple accounts are supported through Firefox containers, one account per provider per container. Gmail has no OAuth. Outlook Graph uses this mod's own Microsoft app id for mail and calendar. Google Calendar uses this install's own Google desktop client. YouTube, Spotify, and Twitch have no account.
 
 ## What it does
 
-Hover an essential or pinned Gmail or Outlook tab. A XUL panel lists unread mail for that tab's Firefox container. Click opens the message in that tab. **+** opens compose. Hover a Google Calendar pin, or an Outlook pin whose path contains `/calendar`, for today's events and the join pill. An Outlook mail pin stays the unread panel. Hover a pinned or essential YouTube tab after playback has started for a music widget: artwork, title, channel, previous, play/pause, next, and a scrubber.
+Hover an essential or pinned Gmail or Outlook tab. A XUL panel lists unread mail for that tab's Firefox container. Click opens the message in that tab. **+** opens compose. Hover a Google Calendar pin, or an Outlook pin whose path contains `/calendar`, for today's events and the join pill. An Outlook mail pin stays the unread panel. Hover a pinned or essential YouTube, Spotify, or Twitch tab after playback has started for a music widget: artwork, title, channel, previous, play/pause, next, and a scrubber.
 
 Gmail source: `https://mail.google.com/mail/u/N/feed/atom` with that container's cookies. XML is parsed in chrome. Do not navigate a tab to `/feed/atom` (HTTP Basic auth).
 
@@ -29,7 +29,7 @@ zen-integrations/
 ├── providers/OutlookGraph.sys.mjs
 ├── providers/OutlookAuth.sys.mjs
 ├── calendar/                  # day view, pill, Google sign-in
-├── media/                     # YouTube hover widget
+├── media/                     # YouTube, Spotify, and Twitch hover widget
 ├── GmailFrame.js              # inbox read-state in the Gmail tab
 ├── actors/LiveGmailParent.sys.mjs
 ├── actors/LiveGmailChild.sys.mjs
@@ -71,7 +71,7 @@ The day view is not a mailbox provider. `App.sys.mjs` owns a `LiveCalendar` next
 
 ## Media
 
-The YouTube widget is not a mailbox provider. `App.sys.mjs` owns a `MediaHover` next to the calendar. Hovering a pinned or essential YouTube tab opens `#zi-media-panel` only when the tab is loaded and `browsingContext.mediaController` is active. Pause still counts. A discarded tab shows nothing. Hosts are `youtube.com`, `m.youtube.com`, `music.youtube.com`, and `youtu.be`. The widget reads the tab media session: title, artist, artwork, play state, position, and supported keys. `getPositionState()` is the last position the page reported, so the scrubber follows `positionstatechange` and advances locally while the session is playing, the same way Zen's media card does. Play, pause, previous, next, and seek go through that controller. After a video ends the open widget stays, with controls disabled, until the pointer leaves. Autoplay on the same tab starts a new session and refreshes the widget. Duration of 900000 seconds or more hides the scrubber. There is no cog, no account, and no page actor. `data-zi-media` marks a tab that can open the widget. The title, channel, controls, and scrubber sit in the same 72 px height as the thumbnail. The scrubber aligns with the bottom of the thumbnail. Previous, play, and next sit at the right as icon-only controls, just above the scrubber. A title that does not fit scrolls back and forth while the widget is open, using the same motion as Zen's media card.
+The media widget is not a mailbox provider. `App.sys.mjs` owns a `MediaHover` next to the calendar. Hovering a pinned or essential YouTube, Spotify, or Twitch tab opens `#zi-media-panel` only when the tab is loaded and `browsingContext.mediaController` is active. Pause still counts. A discarded tab shows nothing. YouTube hosts are `youtube.com`, `m.youtube.com`, `music.youtube.com`, and `youtu.be`. Spotify hosts are `open.spotify.com`, `play.spotify.com`, `spotify.com`, and `www.spotify.com`. Twitch hosts are `twitch.tv`, `www.twitch.tv`, `m.twitch.tv`, and `clips.twitch.tv`. The widget reads the tab media session: title, artist, artwork, play state, position, and supported keys. `getPositionState()` is the last position the page reported, so the scrubber follows `positionstatechange` and advances locally while the session is playing, the same way Zen's media card does. Play, pause, previous, next, and seek go through that controller. After a video ends the open widget stays, with controls disabled, until the pointer leaves. Autoplay on the same tab starts a new session and refreshes the widget. Duration of 900000 seconds or more hides the scrubber. There is no cog, no account, and no page actor. `data-zi-media` marks a tab that can open the widget. The title, channel, controls, and scrubber sit in the same 72 px height as the thumbnail. The scrubber aligns with the bottom of the thumbnail. Previous, play, and next sit at the right as icon-only controls, just above the scrubber. A title that does not fit scrolls back and forth while the widget is open, using the same motion as Zen's media card.
 
 Google prefs stay `live-calendar.google.clientId` and `live-calendar.google.clientSecret`. Google tokens stay in `<profile>/live-calendar-google-tokens.json`, keyed by `gmail:<container>`; old container-only keys are migrated on load. The day cache stays `<profile>/live-calendar-cache.json`, keyed by `google:<container>` or `outlook:<container>`. Old numeric keys migrate to `google:`. Account state and tokens stay `gmail:<container>` for Google and `outlook:<family>:<container>` for Outlook. Arc's Google client id is refused. Disable the separate Live Calendar mod so the tab strip does not get a second hover listener.
 

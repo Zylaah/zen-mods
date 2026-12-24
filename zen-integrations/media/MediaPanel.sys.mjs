@@ -525,7 +525,7 @@ export class MediaPanel {
     const position = live ? this.currentPosition() : (this.clock?.position || view.position);
     const duration = this.clock?.duration || view.duration;
 
-    const title = view.title || 'YouTube';
+    const title = view.title || this.app.tabs.serviceName(tab);
     if (ui.titleText.textContent !== title) ui.titleText.textContent = title;
     if (ui.title.clientWidth) this.measureTitle();
     else this.app.window.requestAnimationFrame(() => this.measureTitle());

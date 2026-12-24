@@ -10,22 +10,37 @@ const { sessionActive, tabLoaded } = ChromeUtils.importESModule(
   'chrome://sine/content/zen-integrations/media/MediaSession.sys.mjs' + new URL(import.meta.url).search
 );
 
-const YOUTUBE_HOSTS = new Set([
-  'youtube.com',
-  'www.youtube.com',
-  'm.youtube.com',
-  'music.youtube.com',
-  'youtu.be',
-  'www.youtu.be'
+const MEDIA_HOSTS = new Map([
+  ['youtube.com', 'YouTube'],
+  ['www.youtube.com', 'YouTube'],
+  ['m.youtube.com', 'YouTube'],
+  ['music.youtube.com', 'YouTube'],
+  ['youtu.be', 'YouTube'],
+  ['www.youtu.be', 'YouTube'],
+  ['spotify.com', 'Spotify'],
+  ['www.spotify.com', 'Spotify'],
+  ['open.spotify.com', 'Spotify'],
+  ['play.spotify.com', 'Spotify'],
+  ['twitch.tv', 'Twitch'],
+  ['www.twitch.tv', 'Twitch'],
+  ['m.twitch.tv', 'Twitch'],
+  ['clips.twitch.tv', 'Twitch']
 ]);
 
-export function isYouTubeUrl(value) {
+function mediaHost(value) {
   try {
-    const host = new URL(value).hostname.toLowerCase();
-    return YOUTUBE_HOSTS.has(host);
+    return new URL(value).hostname.toLowerCase();
   } catch (e) {
-    return false;
+    return '';
   }
+}
+
+export function isMediaUrl(value) {
+  return MEDIA_HOSTS.has(mediaHost(value));
+}
+
+export function mediaServiceName(value) {
+  return MEDIA_HOSTS.get(mediaHost(value)) || '';
 }
 
 export class MediaTabs {
@@ -65,12 +80,20 @@ export class MediaTabs {
     return hints;
   }
 
-  isYouTubeTab(tab) {
-    return this.getUrlHints(tab).some((hint) => isYouTubeUrl(hint));
+  isMediaTab(tab) {
+    return this.getUrlHints(tab).some((hint) => isMediaUrl(hint));
+  }
+
+  serviceName(tab) {
+    for (const hint of this.getUrlHints(tab)) {
+      const name = mediaServiceName(hint);
+      if (name) return name;
+    }
+    return 'Media';
   }
 
   isMediaAnchor(tab) {
-    return isEssentialOrPinnedTab(tab) && this.isYouTubeTab(tab);
+    return isEssentialOrPinnedTab(tab) && this.isMediaTab(tab);
   }
 
   canShow(tab) {

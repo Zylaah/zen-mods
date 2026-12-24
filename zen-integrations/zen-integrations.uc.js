@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name           Zen Integrations
-// @description    Unread Gmail, Outlook, today's calendar, and YouTube playback on essential or pinned tabs
+// @description    Unread Gmail, Outlook, today's calendar, and YouTube, Spotify, and Twitch playback on essential or pinned tabs
 // @author         Bxth
-// @version        1.5.0
+// @version        1.6.0
 // @namespace      https://github.com/zen-browser/desktop
 // ==/UserScript==
 

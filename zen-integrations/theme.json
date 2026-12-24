@@ -1,8 +1,8 @@
 {
-  "version": "1.5.0",
+  "version": "1.6.0",
   "id": "zen-integrations",
   "name": "Zen Integrations",
-  "description": "Unread Gmail and Outlook, today's calendar, and YouTube playback on essential or pinned tabs",
+  "description": "Unread Gmail and Outlook, today's calendar, and YouTube, Spotify, and Twitch playback on essential or pinned tabs",
   "scripts": {
     "zen-integrations.uc.js": {
       "include": [
@@ -24,7 +24,9 @@
     "Essentials",
     "Unread",
     "Calendar",
-    "YouTube"
+    "YouTube",
+    "Spotify",
+    "Twitch"
   ],
   "createdAt": "2025-12-08",
   "updatedAt": "2026-12-24",
